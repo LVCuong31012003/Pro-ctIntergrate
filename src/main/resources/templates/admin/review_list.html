@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Đánh Giá</title>
+    <link rel="stylesheet" th:href="@{/css/QUANLYDANHGIA.css}">
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+    <style>
+        .big-text{font-size:20px;font-weight:700}
+        .star{color:#f5a623}
+        .popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center}
+        .popup-content{background:#fff;max-width:880px;width:90vw;border-radius:12px;padding:16px}
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- sidebar giữ nguyên của bạn -->
+    <div th:replace="fragments/_admin_menu :: sidebar('REVIEWS')"></div>
+    <main class="content">
+
+        <!-- TOP BOXES -->
+        <div class="top-boxes">
+            <!-- 5 đánh giá gần nhất -->
+            <div class="card card-1">
+                <h3>5 ĐÁNH GIÁ GẦN NHẤT</h3>
+                <div class="review-item" th:each="r : ${vm.latest5}">
+                    <span th:text="${r.username}">Tên tk</span>
+                    <span th:text="${#temporals.format(r.createdDate,'dd/MM/yyyy')}">Ngày</span>
+                    <span th:utext="${'★'.repeat(r.rating)}" class="star">★★★★★</span>
+                    <a href="#" th:attr="data-id=${r.id}" class="link-detail">Xem chi tiết</a>
+                </div>
+                <div th:if="${#lists.isEmpty(vm.latest5)}">Chưa có đánh giá.</div>
+            </div>
+
+            <!-- Tổng sao -->
+            <div class="card card-2">
+                <h3>TỔNG SAO</h3>
+                <p class="big-text">
+                    <span th:text="${vm.avgRating}">4.5</span>/5.0
+                    <span class="star">★★★★★</span>
+                </p>
+            </div>
+
+            <!-- Tổng số đánh giá -->
+            <div class="card card-3">
+                <h3>TỔNG SỐ ĐÁNH GIÁ NHẬN ĐƯỢC</h3>
+                <p class="big-text" th:text="${vm.totalReviews}">200</p>
+            </div>
+        </div>
+
+        <!-- BẢNG -->
+        <div class="card card-4">
+
+            <!-- Actions -->
+            <form class="table-actions2" method="get" th:action="@{/admin/reviews}">
+                <div class="search-box">
+                    <label for="search">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="search" name="q" th:value="${vm.q}" placeholder="Nhập từ khóa...">
+                        <button class="search-btn"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+
+                <div class="sort-box"
+                     th:with="
+               nextSort=${#strings.endsWith(vm.sort, ',DESC') ? 'rating,ASC' : 'rating,DESC'},
+               nextUrl =@{/review/review-admin(q=${vm.q}, page=${0}, size=${vm.page.size}, sort=${nextSort})}">
+                    <label for="sort">Sắp xếp</label>
+                    <button type="button" class="btn-sort"
+                            th:attr="data-url=${nextUrl}"
+                            onclick="location.href=this.dataset.url">
+                        <i class="fa fa-sort"></i> Số sao
+
+                    </button>
+                </div>
+            </form>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên tài khoản</th>
+                    <th>Mã xe</th>
+                    <th>Chuyến đi</th>
+                    <th>Nội dung</th>
+                    <th>Thời gian</th>
+                    <th>Số Sao</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${vm.page.content.isEmpty()}"><td colspan="8" style="text-align:center">Không có dữ liệu</td></tr>
+                <tr th:each="r,stat : ${vm.page.content}">
+                    <td th:text="${stat.index + 1 + vm.page.number * vm.page.size}">1</td>
+                    <td th:text="${r.username}">NgDung01</td>
+                    <td th:text="${r.busId}">123</td>
+                    <td th:text="${r.tripRoute}">HCM - Nha Trang</td>
+                    <td th:text="${r.commentShort}">Xe chạy tốt</td>
+                    <td th:text="${#temporals.format(r.createdDate,'dd/MM/yyyy')}">09/09/2025</td>
+                    <td th:utext="${'★'.repeat(r.rating)}" class="star">★★★★★</td>
+                    <td><a href="#" th:attr="data-id=${r.id}" class="link-detail">Xem chi tiết</a></td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div class="pagination" th:if="${vm.page.totalPages > 1}">
+                <a th:if="${vm.page.number > 0}"
+                   th:href="@{/admin/reviews(q=${vm.q}, page=${vm.page.number-1}, size=${vm.page.size}, sort=${vm.sort})}">Previous</a>
+
+                <span th:each="i : ${#numbers.sequence(0, vm.page.totalPages-1)}">
+          <a th:href="@{/admin/reviews(q=${vm.q}, page=${i}, size=${vm.page.size}, sort=${vm.sort})}"
+             th:classappend="${i==vm.page.number} ? 'active' : ''"
+             th:text="${i+1}">1</a>
+        </span>
+
+                <a th:if="${vm.page.number+1 < vm.page.totalPages}"
+                   th:href="@{/admin/reviews(q=${vm.q}, page=${vm.page.number+1}, size=${vm.page.size}, sort=${vm.sort})}">Next</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- POPUP chi tiết (1 popup, load nội dung inline từ hàng được click) -->
+<div class="popup" id="reviewPopup">
+    <div class="popup-content">
+        <h2>CHI TIẾT ĐÁNH GIÁ</h2>
+
+        <div id="popupBody">
+            <!-- Bạn có thể thay bằng load AJAX.
+                 Ở đây demo đơn giản: sẽ fill từ hàng đã render trong bảng bằng data-* -->
+            Đang tải...
+        </div>
+
+        <div style="margin-top:12px">
+            <button class="btn-close" onclick="closeReviewDetail()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // mở popup: demo cách lấy nhanh từ bảng (có thể đổi sang fetch /admin/reviews/{id})
+    document.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('.link-detail').forEach(a => {
+            a.addEventListener('click', function(e){
+                e.preventDefault();
+                const id = this.dataset.id;
+                // Cách tối giản: điều hướng qua trang chi tiết nếu bạn muốn
+                // location.href = '/admin/reviews/' + id;
+
+                // Hoặc fill nhanh nội dung (tuỳ bạn — ở đây để demo)
+                const row = this.closest('tr');
+                const html = `
+          <div class="trip-box">
+            <div class="trip-info">
+              <p class="trip-title">${row.children[3]?.innerText || ''}</p>
+              <div class="trip-stars"> ${row.children[6]?.innerHTML || ''} </div>
+              <p class="trip-time"><b>${row.children[5]?.innerText || ''}</b></p>
+            </div>
+          </div>
+          <div class="user-box">
+            <div class="user-info">
+              <p><span>Tên Tài Khoản :</span> <b>${row.children[1]?.innerText || ''}</b></p>
+              <p><span>Ngày đánh giá :</span> <b>${row.children[5]?.innerText || ''}</b></p>
+            </div>
+          </div>
+          <div class="review-box">
+            <p><b>Nội dung :</b> ${row.children[4]?.innerText || ''}</p>
+          </div>
+        `;
+                document.getElementById('popupBody').innerHTML = html;
+                document.getElementById('reviewPopup').style.display = 'flex';
+            });
+        });
+    });
+    function closeReviewDetail(){ document.getElementById('reviewPopup').style.display = 'none'; }
+    window.onclick = (e) => { const p = document.getElementById('reviewPopup'); if (e.target === p) p.style.display = 'none'; };
+</script>
+</body>
+</html>

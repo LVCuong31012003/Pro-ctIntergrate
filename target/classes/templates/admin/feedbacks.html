@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>QUẢN LÝ PHẢN HỒI</title>
+    <link rel="stylesheet" th:href="@{/css/QUANLYPHANHOI.css}">
+
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar -->
+    <div th:replace="fragments/_admin_menu :: sidebar('FEEDBACK')"></div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <div class="feedback-box">
+            <h3>DANH SÁCH PHẢN HỒI</h3>
+
+            <!-- Thanh tìm kiếm + hiển thị số dòng -->
+            <div class="table-actions2">
+                <!-- Tìm kiếm -->
+                <form class="table-actions2" method="get" th:action="@{/admin/feedbacks}">
+                    <div class="search-box">
+                        <label for="q">Tìm Kiếm</label>
+                        <div class="search-wrapper">
+                            <input type="text" id="q" name="q" th:value="${q}"
+                                   placeholder="Tên, email, sđt,  nội dung...">
+                            <button class="search-btn"><i class="fa fa-search"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="sort-box"
+                         th:with="
+               nextSort=${#strings.endsWith(sort, ',DESC') ? 'createdAt,ASC' : 'createdAt,DESC'},
+               nextUrl =@{/admin/feedbacks(q=${q}, status=${status}, page=${0}, size=${page.size}, sort=${nextSort})}">
+                        <label for="sort">Sắp xếp</label>
+                        <button type="button" class="btn-sort"
+                                th:attr="data-url=${nextUrl}"
+                                onclick="location.href=this.dataset.url">
+                            <i class="fa fa-sort"></i>
+                            <span th:text="${#strings.endsWith(sort, ',DESC') ? 'Ngày tạo (Cũ→Mới)' : 'Ngày tạo (Mới→Cũ)'}">Sort</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bảng -->
+            <table>
+                <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên KH</th>
+                    <th>Email</th>
+                    <th>Nội dung</th>
+                    <th>Ngày Gửi</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.content.isEmpty()}">
+                    <td colspan="8" style="text-align:center">Không có dữ liệu</td>
+                </tr>
+                <tr th:each="c,stat : ${page.content}">
+                    <td th:text="${stat.index + 1 + page.number * page.size}">1</td>
+                    <td th:text="${c.fullName}">Nguyễn Văn A</td>
+                    <td th:text="${c.email}">a@b.com</td>
+                    <td th:text="${c.message}">Nội dung...</td>
+                    <td th:text="${#temporals.format(c.createdAt,'dd/MM/yyyy HH:mm')}">18/09/2025</td>
+                    <td>
+            <span class="status-badge"
+                  th:classappend="${c.status.name()=='NEW'?' st-new':(c.status.name()=='REPLIED'?' st-replied':' st-spam')}"
+                  th:text="${c.status.name()=='NEW'?'Mới':(c.status.name()=='REPLIED'?'Đã phản hồi':'Spam')}">Mới</span>
+                    </td>
+                    <td style="white-space:nowrap">
+                        <a href="javascript:void(0)" class="btn btn-sm btn-view"
+                           th:attr="data-id=${c.id}">Xem</a>
+                        /
+                        <a href="javascript:void(0)" class="btn btn-sm btn-reply"
+                           th:attr="data-id=${c.id}">Phản hồi</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <!-- Pagination -->
+            <div class="pagination" th:if="${page.totalPages > 1}">
+                <a th:if="${page.number > 0}"
+                   th:href="@{/admin/feedbacks(q=${q}, status=${status}, page=${page.number-1}, size=${page.size}, sort=${sort})}">Previous</a>
+
+                <span th:each="i : ${#numbers.sequence(0, page.totalPages-1)}">
+          <a th:href="@{/admin/feedbacks(q=${q}, status=${status}, page=${i}, size=${page.size}, sort=${sort})}"
+             th:classappend="${i==page.number} ? 'active' : ''"
+             th:text="${i+1}">1</a>
+        </span>
+
+                <a th:if="${page.number+1 < page.totalPages}"
+                   th:href="@{/admin/feedbacks(q=${q}, status=${status}, page=${page.number+1}, size=${page.size}, sort=${sort})}">Next</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+<!-- POPUP: XEM CHI TIẾT -->
+<div class="popup" id="popupXem">
+    <div class="popup-content">
+        <h3>CHI TIẾT PHẢN HỒI</h3>
+        <form >
+            <div>
+                <label>Trạng thái</label>
+                <input type="text" id="v-status" readonly>
+            </div>
+            <div>
+                <label>Họ tên</label>
+                <input type="text" id="v-name" readonly>
+            </div>
+            <div>
+                <label>Email</label>
+                <input type="text" id="v-email" readonly>
+            </div>
+            <div>
+                <label>Số điện thoại</label>
+                <input type="text" id="v-phone" readonly>
+            </div>
+            <div>
+                <label>Ngày gửi</label>
+                <input type="text" id="v-created" readonly>
+            </div>
+            <div class="full">
+                <label>Nội dung phản hồi của khách hàng</label>
+                <textarea id="v-message" rows="5" readonly></textarea>
+            </div>
+            <div class="full">
+                <label>Trạng thái</label>
+                <select id="v-status-select" disabled>
+                    <option value="NEW" th:selected="${status == 'NEW'}">Mới</option>
+                    <option value="REPLIED" th:selected="${status == 'REPLIED'}">Đã phản hồi</option>
+                    <option value="SPAM" th:selected="${status == 'SPAM'}">Spam</option>
+                </select>
+            </div>
+            <div class="popup-actions">
+                <button type="button" class="btn" onclick="closePopup('popupXem')">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- POPUP: PHẢN HỒI (GỬI EMAIL) -->
+<div class="popup" id="popupPhanHoi">
+    <div class="popup-content">
+        <h3>PHẢN HỒI KHÁCH HÀNG</h3>
+        <form id="formReply" class="form-grid" method="post">
+            <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+
+            <div>
+                <label>Khách hàng</label>
+                <input type="text" id="r-name" readonly>
+            </div>
+            <div class="full">
+                <label>Email gửi tới</label>
+                <input type="email" id="r-email" readonly>
+            </div>
+            <div class="full">
+                <label>Tiêu đề email</label>
+                <input type="text" name="subject" id="r-subject" value="Phản hồi liên hệ từ Nhà xe">
+            </div>
+            <div class="full">
+                <label>Nội dung phản hồi</label>
+                <textarea name="replyBody" id="r-body" rows="6" placeholder="Nhập nội dung email..."></textarea>
+            </div>
+            <div class="full">
+                <label>Ghi chú nội bộ (không gửi cho KH)</label>
+                <input type="text" name="adminNote" id="r-note">
+            </div>
+            <div class="popup-actions">
+                <button type="submit" class="btn btn-primary">Gửi phản hồi</button>
+                <button type="button" class="btn" onclick="closePopup('popupPhanHoi')">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    // CSRF
+    const CSRF_TOKEN = document.querySelector('meta[name="_csrf"]')?.content;
+    const CSRF_HEADER = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
+
+    function openPopup(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closePopup(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Bind nút Xem / Phản hồi
+    document.addEventListener('DOMContentLoaded', () => {
+        // Xem
+        document.querySelectorAll('.btn-view').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.id;
+                const res = await fetch(`/admin/feedbacks/${id}`);
+                if (!res.ok) {
+                    alert('Không tải được chi tiết');
+                    return;
+                }
+                const d = await res.json();
+
+                // Fill popup xem
+
+                document.getElementById('v-status').value = mapStatusText(d.status);
+                document.getElementById('v-name').value = d.fullName || '';
+                document.getElementById('v-email').value = d.email || '';
+                document.getElementById('v-phone').value = d.phone || '';
+                document.getElementById('v-created').value = fmtDateTime(d.createdAt);
+                document.getElementById('v-message').value = d.message || '';
+
+                // set select trùng status
+                const sel = document.getElementById('v-status-select');
+                sel.value = d.status || 'NEW';
+
+                // set form action cập nhật trạng thái
+                // const formSt = document.getElementById('formStatus');
+                // formSt.action = `/admin/feedbacks/${id}/status`;
+
+                openPopup('popupXem');
+            });
+        });
+
+        // Phản hồi
+        document.querySelectorAll('.btn-reply').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.id;
+                const res = await fetch(`/admin/feedbacks/${id}`);
+                if (!res.ok) {
+                    alert('Không tải được chi tiết');
+                    return;
+                }
+                const d = await res.json();
+                document.getElementById('r-name').value = d.fullName || '';
+                document.getElementById('r-email').value = d.email || '';
+                document.getElementById('r-subject').value = `Phản hồi liên hệ từ Nhà xe`;
+                document.getElementById('r-body').value = d.adminReply ? ("\n\n--- Phản hồi trước ---\n" + d.adminReply) : "";
+
+                const formRp = document.getElementById('formReply');
+                formRp.action = `/admin/feedbacks/${id}/reply`;
+
+                openPopup('popupPhanHoi');
+            });
+        });
+
+    });
+
+    function mapStatusText(s) {
+        if (s === 'REPLIED') return 'Đã phản hồi';
+        if (s === 'SPAM') return 'Spam';
+        return 'Mới';
+    }
+
+    function fmtDateTime(iso) {
+        if (!iso) return '';
+        try {
+            const d = new Date(iso);
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+        } catch (e) {
+            return '';
+        }
+    }
+</script>
+<script th:if="${success}">
+    Swal.fire({
+        icon: 'success',
+        title: 'Thành công',
+        text: '[[${success}]]',
+        timer: 2000,
+        showConfirmButton: false
+    })
+</script>
+
+<script th:if="${error}">
+    Swal.fire({
+        icon: 'error',
+        title: 'Thất bại',
+        text: '[[${error}]]',
+    })
+</script>
+</body>
+</html>

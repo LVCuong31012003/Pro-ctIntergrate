@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>VL Trang Chủ</title>
+    <link rel="stylesheet" th:href="@{/css/VL_TrangChu.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- HEADER dùng chung -->
+<div th:replace="fragments/_header :: body"></div>
+
+<main>
+    <!-- hero -->
+    <div class="main-img">
+        <img src="/img/main-img.png" alt="">
+    </div>
+
+    <!-- nút mở popup search -->
+    <div class="search-entry">
+        <button id="openSearch" class="btn-search">TÌM CHUYẾN</button>
+    </div>
+
+    <!-- TUYẾN PHỔ BIẾN -->
+    <section class="popular-routes" id="tuyen-pho-bien">
+        <h2>TUYẾN PHỔ BIẾN</h2>
+
+        <div class="routes-container">
+            <!-- Hà Nội -->
+            <div class="route-card">
+                <img src="/img/HN.png" alt="Tuyến xe từ Hà Nội">
+                <h3>Tuyến xe từ Hà Nội</h3>
+                <div class="route-item" th:each="r : ${topHN}">
+                    <p class="route-title" th:text="${r.destination}">Đà Nẵng</p>
+                    <div class="route-info">
+                        <span th:text="${(r.durationMinutes/60) + 'h' + (r.durationMinutes%60)}">6h35</span>
+                        <span class="price"
+                              th:text="${'Từ ' + #numbers.formatInteger(r.price,0) + 'đ'}">Từ 290.000đ</span>
+                        <form th:action="@{/trip/{id}(id=${r.tripId})}" method="get" style="display:inline;">
+                            <button type="submit" class="arrow">→</button>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hồ Chí Minh -->
+            <div class="route-card">
+                <img src="/img/HCM.png" alt="Tuyến xe từ Hồ Chí Minh">
+                <h3>Tuyến xe từ Hồ Chí Minh</h3>
+                <div class="route-item" th:each="r : ${topHCM}">
+                    <p class="route-title" th:text="${r.destination}">Đà Lạt</p>
+                    <div class="route-info">
+                        <span th:text="${(r.durationMinutes/60) + 'h' + (r.durationMinutes%60)}">8h</span>
+                        <span class="price"
+                              th:text="${'Từ ' + #numbers.formatInteger(r.price,0) + 'đ'}">Từ 290.000đ</span>
+
+                        <form th:action="@{/trip/{id}(id=${r.tripId})}" method="get" style="display:inline;">
+                            <button type="submit" class="arrow">→</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Đà Nẵng -->
+            <div class="route-card">
+                <img src="/img/DN.png" alt="Tuyến xe từ Đà Nẵng">
+                <h3>Tuyến xe từ Đà Nẵng</h3>
+                <div class="route-item" th:each="r : ${topDN}">
+                    <p class="route-title" th:text="${r.destination}">Nha Trang</p>
+                    <div class="route-info">
+                        <span th:text="${(r.durationMinutes/60) + 'h' + (r.durationMinutes%60)}">5h</span>
+                        <span class="price"
+                              th:text="${'Từ ' + #numbers.formatInteger(r.price,0) + 'đ'}">Từ 190.000đ</span>
+                        <form th:action="@{/trip/{id}(id=${r.tripId})}" method="get" style="display:inline;">
+                            <button type="submit" class="arrow">→</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SAFE BOOKING ... (giữ như bạn có) -->
+
+</main>
+
+<!-- FOOTER dùng chung -->
+<div th:replace="fragments/_footer :: body"></div>
+
+<!-- POPUP SEARCH -->
+<div class="overlay" id="searchPopup" style="display:none">
+    <div class="popup">
+        <div class="popup-head">
+            <h3>Tìm chuyến xe</h3>
+            <!--            <button id="closeSearch" class="close">×</button>-->
+        </div>
+        <form th:action="@{/search}" method="get" class="trip-form">
+            <div class="form-row">
+                <label>Tuyến đường</label>
+                <input name="route" type="text" placeholder="Ví dụ: Hà Nội - Đà Nẵng">
+            </div>
+            <div class="form-row">
+                <label>Giờ Khởi Hành</label>
+                <input id="time_edit" name="departTime" type="time">
+            </div>
+            <div class="form-row">
+                <label>Ngày khởi hành</label>
+                <input name="departDate" type="date">
+            </div>
+            <div class="form-row">
+                <label class="roundtrip-toggle">
+                    Khứ hồi
+                </label>
+                    <input type="checkbox" id="roundtrip" name="roundtrip" value="true"
+                           th:checked="${param.roundtrip}">
+
+
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // open/close search popup
+    const openBtn = document.getElementById('openSearch');
+    const closeBtn = document.getElementById('closeSearch');
+    const overlay = document.getElementById('searchPopup');
+    if (openBtn) openBtn.onclick = () => overlay.style.display = 'flex';
+    if (closeBtn) closeBtn.onclick = () => overlay.style.display = 'none';
+    window.addEventListener('click', e => {
+        if (e.target === overlay) overlay.style.display = 'none';
+    });
+</script>
+</body>
+</html>

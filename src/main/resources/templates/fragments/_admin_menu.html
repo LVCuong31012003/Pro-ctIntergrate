@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="sidebar(active)">
+    <div class="sidebar">
+        <div class="profile">
+            <div class="avatar"><i class="fa-solid fa-user"></i></div>
+            <h3 th:text="${currentUserName} ?: 'admin'">admin</h3>
+            <p>Administrator</p>
+            <form th:action="@{/logout}" method="post" style="display: inline;">
+                <button type="submit" class="logout-icon" title="Đăng xuất" style="background:none; border:none; cursor:pointer;">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </form>
+        </div>
+        <ul class="menu">
+            <li th:classappend="${active}=='DASH' ? 'active'">
+                <a th:href="@{/admin/dashboard}"><button>Thống Kê</button></a>
+            </li>
+            <li th:classappend="${active}=='BOOKING' ? 'active'">
+                <a th:href="@{/admin/bookings}"><button>Quản Lý Booking</button></a>
+            </li>
+            <li th:classappend="${active}=='BUSES' ? 'active'">
+                <a th:href="@{/admin/buses}"><button>Quản Lý Xe</button></a>
+            </li>
+            <li th:classappend="${active}=='ACCOUNTS' ? 'active'">
+                <a th:href="@{/admin/users}"><button>Quản Lý Tài Khoản</button></a>
+            </li>
+            <li th:classappend="${active}=='TRIPS' ? 'active'">
+                <a th:href="@{/admin/trips}"><button>Quản Lý Chuyến Đi</button></a>
+            </li>
+            <li th:classappend="${active}=='REVIEWS' ? 'active'">
+                <a th:href="@{/review/review-admin}"><button>Quản Lý Đánh Giá</button></a>
+            </li>
+            <li th:classappend="${active}=='TICKETS' ? 'active'">
+                <a th:href="@{/admin/tickets}"><button>Quản Lý Vé</button></a>
+            </li>
+            <li th:classappend="${active}=='FEEDBACK' ? 'active'">
+                <a th:href="@{/admin/feedbacks}"><button>Quản Lý Phản Hồi</button></a>
+            </li>
+        </ul>
+    </div>
+</nav>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>VL Trang Chủ</title>
+    <link rel="stylesheet" th:href="@{/css/LienHe.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+
+<!-- HEADER dùng chung -->
+<div th:replace="fragments/_header :: body"></div>
+
+<main class="contact-section">
+    <div class="contact-container">
+
+        <!-- Form bên trái -->
+        <div class="contact-form">
+            <h2 class="form-title">Hãy Liên Lạc Với Chúng Tôi</h2>
+            <form id="formContact" th:action="@{/contact}" method="post" th:object="${form}">
+                <div class="form-row">
+                    <label >Họ Và Tên Của Bạn</label>
+                    <input type="text" th:field="*{fullName}" placeholder="Họ và tên" required>
+                </div>
+                <div class="form-row">
+                    <label for="email">Email</label>
+                    <input type="email" th:field="*{email}" placeholder="Email" required>
+                </div>
+                <div class="form-row">
+                    <label for="phone">Số Điện Thoại</label>
+                    <input type="tel" th:field="*{phone}" placeholder="Số điện thoại">
+                </div>
+                <div class="form-row">
+                    <label for="message">Tin Nhắn</label>
+                    <textarea id="message" name="message" rows="5" placeholder="Nhập tin nhắn..."></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Gửi</button>
+            </form>
+        </div>
+
+        <!-- Ảnh bên phải -->
+        <div class="contact-image">
+            <img src="/img/lienhe.png" alt="Liên hệ">
+        </div>
+    </div>
+</main>
+
+<!-- FOOTER dùng chung -->
+<div th:replace="fragments/_footer :: body"></div>
+
+<!-- POPUP SEARCH -->
+<div class="overlay" id="searchPopup" style="display:none">
+    <div class="popup">
+        <div class="popup-head">
+            <h3>Tìm chuyến xe</h3>
+            <!--            <button id="closeSearch" class="close">×</button>-->
+        </div>
+        <form th:action="@{/search}" method="get" class="trip-form">
+            <div class="form-row">
+                <label>Tuyến đường</label>
+                <input name="route" type="text" placeholder="Ví dụ: Hà Nội - Đà Nẵng">
+            </div>
+            <div class="form-row">
+                <label>Giờ Khởi Hành</label>
+                <input id="time_edit" name="departTime" type="time">
+            </div>
+            <div class="form-row">
+                <label>Ngày khởi hành</label>
+                <input name="departDate" type="date">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script th:if="${success}">
+    Swal.fire({
+        icon: 'success',
+        title: 'Thành công',
+        text: '[[${success}]]',
+        timer: 2000,
+        showConfirmButton: false
+    })
+</script>
+
+<script th:if="${error}">
+    Swal.fire({
+        icon: 'error',
+        title: 'Thất bại',
+        text: '[[${error}]]',
+    })
+</script>
+<script>
+    // open/close search popup
+    const openBtn = document.getElementById('openSearch');
+    const closeBtn = document.getElementById('closeSearch');
+    const overlay = document.getElementById('searchPopup');
+    if (openBtn) openBtn.onclick = () => overlay.style.display = 'flex';
+    if (closeBtn) closeBtn.onclick = () => overlay.style.display = 'none';
+    window.addEventListener('click', e => {
+        if (e.target === overlay) overlay.style.display = 'none';
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết Booking</title>
+    <link rel="stylesheet" th:href="@{/css/CHITIETBOOKING.css}">
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar -->
+
+    <div th:replace="fragments/_admin_menu :: sidebar('BOOKING')"></div>
+    <!-- Main -->
+    <div class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/admin/bookings">Booking</a> > <a>Chi tiết Booking</a>
+        </div>
+
+        <div class="detail-container">
+            <div class="detail-header">
+                <p><strong>Mã Vé :</strong>
+                    <span class="ticket-code"
+                          th:text="${vm.bookingCode != null ? vm.bookingCode : vm.bookingId}">DL001</span>
+                </p>
+                <!-- nếu muốn hiển thị trạng thái thì thêm vào VM 1 field statusLabel -->
+                <!-- <span class="btn-status status-booked" th:text="${vm.statusLabel}">Đã Đặt</span> -->
+            </div>
+
+            <div class="detail-content">
+                <!-- THÔNG TIN KHÁCH HÀNG -->
+                <div class="info-box">
+                    <h4>THÔNG TIN KHÁCH HÀNG</h4>
+                    <p><b>Tên Khách Hàng :</b> <span
+                            th:text="${vm.customerName != null ? vm.customerName : '—'}">VyTaa</span></p>
+                    <p><b>Email :</b> <span th:text="${vm.customerEmail != null ? vm.customerEmail : '—'}">abc123@gmail.com</span>
+                    </p>
+                    <p><b>Số Điện Thoại :</b> <span th:text="${vm.customerPhone != null ? vm.customerPhone : '—'}">1234567890</span>
+                    </p>
+                    <p><b>Địa Điểm Đón :</b>
+                        <span th:text="${vm.pickupName}">Trạm Hàng Xanh</span>
+                        <span th:if="${vm.pickupAddress != null}"> - <span th:text="${vm.pickupAddress}"></span></span>
+                    </p>
+                    <p>
+                        <b>Thời Gian Đón :</b>
+                        <span th:text="${vm.pickupTime != null ? #temporals.format(vm.pickupTime,'HH:mm') : (vm.departTime != null ? #temporals.format(vm.departTime,'HH:mm') : '—')}">23:30</span>
+                    </p>
+                </div>
+
+                <!-- THÔNG TIN CHUYẾN ĐI (tóm tắt + ảnh) -->
+                <div class="info-box">
+                    <div class="trip-header" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>Thông tin chuyến đi</span>
+                        <a href="#" id="btn-detail">Chi tiết</a>
+                    </div>
+
+                    <div class="trip-card" style="display:flex;gap:12px;align-items:center">
+                        <!-- Ảnh: tính path trước rồi nhúng -->
+                        <th:block th:with="
+        img=${vm.imagePath},
+        path=${img == null || img.isBlank() ? '/img/donhangcuatoi.png'
+             : (#strings.startsWith(img,'/') ? img : '/' + img)}">
+                            <img class="trip-img" th:src="@{${path}}" alt="xe">
+                        </th:block>
+
+                        <div class="trip-info">
+                            <p>
+                                <b th:text="${vm.busName != null ? vm.busName : '—'}">Đà Lạt</b>
+                                <span> - </span>
+                                <span th:text="${vm.route != null ? vm.route : '—'}">Sài Gòn - Nha Trang</span>
+                            </p>
+
+                            <p>
+                                <i class="fa-solid fa-user"></i>
+                                <span th:text="${vm.seatCodes != null ? #lists.size(vm.seatCodes) : 0}">1</span>
+                                &nbsp;|&nbsp; Mã ghế:
+                                <span th:if="${vm.seatCodes != null && !#lists.isEmpty(vm.seatCodes)}">
+            <span th:each="s, stat : ${vm.seatCodes}">
+              <span th:text="${s}">3T</span><span th:if="${!stat.last}">, </span>
+            </span>
+          </span>
+                                <span th:unless="${vm.seatCodes != null && !#lists.isEmpty(vm.seatCodes)}">—</span>
+                            </p>
+
+                            <!-- Giờ đi (HH:mm) và ngày (dd/MM) -->
+                            <p>
+                                <b th:text="${vm.departTime != null ? #temporals.format(vm.departTime,'HH:mm') : '—'}">23:30</b>
+                                <span th:text="${vm.departDate != null ? '(' + #temporals.format(vm.departDate,'dd/MM') + ')' : ''}">(28/08)</span>
+                                &nbsp;-&nbsp;<span th:text="${vm.pickupName}">Điểm đón</span>
+                            </p>
+
+                            <!-- Giờ đến = departTime + durationMinutes -->
+                            <th:block th:with="
+          arrival=${vm.departTime != null
+                     ? (vm.durationMinutes != null
+                          ? vm.departTime.plusMinutes(vm.durationMinutes.longValue())
+                          : vm.departTime)
+                     : null},
+          arriveDate=${vm.finalDate != null ? vm.finalDate : vm.departDate}">
+                                <p>
+                                    <b th:text="${arrival != null ? #temporals.format(arrival,'HH:mm') : '—'}">05:00</b>
+                                    <span th:text="${arriveDate != null ? '(' + #temporals.format(arriveDate,'dd/MM') + ')' : ''}"></span>
+                                    &nbsp;-&nbsp;<span th:text="${vm.dropoffName != null ? vm.dropoffName : '—'}">Điểm trả</span>
+                                </p>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GIÁ VÉ -->
+            <div class="price-info">
+                <p><b>Giá Vé / Ghế :</b>
+                    <span th:text="${vm.unitPrice != null ? #numbers.formatInteger(vm.unitPrice,0) + 'Đ' : '—'}">900,000Đ</span>
+                </p>
+                <p><b>Bảo Hiểm :</b>
+                    <span th:text="${vm.insurance != null ? #numbers.formatInteger(vm.insurance,0) + 'Đ' : '0Đ'}">0Đ</span>
+                </p>
+                <p><b>Tổng Thanh :</b>
+                    <span class="total"
+                          th:text="${vm.totalAmount != null ? #numbers.formatInteger(vm.totalAmount,0) + 'Đ' : '—'}">900,000Đ</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal" id="tripDetailModal">
+    <div class="modal-content">
+        <span class="close" style="cursor:pointer">&times;</span>
+        <h2>CHI TIẾT THÔNG TIN CHUYẾN ĐI</h2>
+
+        <table class="detail-table">
+            <tr><td><b>Tuyến</b></td><td th:text="${vm.route}">Sài Gòn - Nha Trang</td></tr>
+            <tr><td><b>Nhà Xe</b></td><td th:text="${vm.busName}">Đà Lạt</td></tr>
+            <tr>
+                <td><b>Chuyến</b></td>
+                <td>
+                    <span th:text="${vm.departTime != null ? #temporals.format(vm.departTime,'HH:mm') : '—'}">23:30</span>
+                    &nbsp;*&nbsp;
+                    <span th:text="${vm.departDate != null ? #temporals.format(vm.departDate,'EEEE, dd/MM/yyyy', T(java.util.Locale).forLanguageTag('vi-VN')) : '—'}">T5, 28/08/2025</span>
+                </td>
+            </tr>
+            <tr><td><b>Số Lượng</b></td>
+                <td th:text="${vm.seatCodes != null ? #lists.size(vm.seatCodes) + ' vé' : '0 vé'}">1 vé</td></tr>
+            <tr>
+                <td><b>Mã ghế / Giường</b></td>
+                <td>
+          <span th:if="${vm.seatCodes != null && !#lists.isEmpty(vm.seatCodes)}">
+            <span th:each="s, stat : ${vm.seatCodes}">
+              <span th:text="${s}">3T</span><span th:if="${!stat.last}">, </span>
+            </span>
+          </span>
+                    <span th:unless="${vm.seatCodes != null && !#lists.isEmpty(vm.seatCodes)}">—</span>
+                </td>
+            </tr>
+            <tr><td><b>Tạm Tính</b></td>
+                <td th:text="${vm.totalAmount != null && vm.insurance != null
+                         ? #numbers.formatInteger(vm.totalAmount - vm.insurance,0) + 'Đ'
+                         : (vm.totalAmount != null ? #numbers.formatInteger(vm.totalAmount,0) + 'Đ' : '—')}">920.000đ</td></tr>
+            <tr><td><b>Bảo Hiểm Chuyến Đi</b></td>
+                <td th:text="${vm.insurance != null ? #numbers.formatInteger(vm.insurance,0) + 'Đ' : '0Đ'}">20.000đ</td></tr>
+            <tr><td><b>Tổng Thanh Toán</b></td>
+                <td th:text="${vm.totalAmount != null ? #numbers.formatInteger(vm.totalAmount,0) + 'Đ' : '—'}">940.000đ</td></tr>
+        </table>
+
+        <h4>Điểm Đón</h4>
+        <p>
+            <span th:text="${vm.pickupName}">—</span>
+            <span th:if="${vm.pickupAddress != null}"> - <span th:text="${vm.pickupAddress}"></span></span>
+        </p>
+        <p class="note">
+            Dự kiến đón lúc:
+            <span th:text="${vm.pickupTime != null ? #temporals.format(vm.pickupTime,'HH:mm') : (vm.departTime != null ? #temporals.format(vm.departTime,'HH:mm') : '—')}">23:30</span>
+            <span th:text="${vm.departDate != null ? #temporals.format(vm.departDate,'dd/MM/yyyy') : ''}">28/08/2025</span>
+        </p>
+
+        <h4>Điểm Trả</h4>
+        <p>
+            <span th:text="${vm.dropoffName}">—</span>
+            <span th:if="${vm.dropoffAddress != null}"> - <span th:text="${vm.dropoffAddress}"></span></span>
+        </p>
+        <th:block th:with="
+      arrival=${vm.departTime != null
+                 ? (vm.durationMinutes != null
+                      ? vm.departTime.plusMinutes(vm.durationMinutes.longValue())
+                      : vm.departTime)
+                 : null},
+      arriveDate=${vm.finalDate != null ? vm.finalDate : vm.departDate}">
+            <p class="note">
+                Dự kiến trả lúc:
+                <span th:text="${arrival != null ? #temporals.format(arrival,'HH:mm') : '—'}">05:00</span>
+                <span th:text="${arriveDate != null ? #temporals.format(arriveDate,'dd/MM/yyyy') : ''}">29/08/2025</span>
+            </p>
+        </th:block>
+
+        <button class="btn-close" type="button">Đóng</button>
+    </div>
+</div>
+<script>
+    const modal = document.getElementById("tripDetailModal");
+    const btn = document.getElementById("btn-detail");
+    const span = document.querySelector(".modal .close");
+    const btnClose = document.querySelector(".modal .btn-close");
+
+    btn.onclick = function (e) {
+        e.preventDefault();
+        modal.style.display = "flex";
+    }
+
+    span.onclick = function () {
+        modal.style.display = "none";
+    }
+
+    btnClose.onclick = function () {
+        modal.style.display = "none";
+    }
+
+    window.onclick = function (event) {
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+</body>
+</html>

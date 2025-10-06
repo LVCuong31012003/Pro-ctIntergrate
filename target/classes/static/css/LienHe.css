@@ -1,0 +1,310 @@
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    /* để có header + nội dung bên dưới */
+    font-family: Arial, sans-serif;
+    background: url("/img/Forgot\ Password.png") no-repeat center center/cover;
+    /* thay bg.jpg bằng ảnh nền thật */
+}
+
+/* --- Header --- */
+.container {
+    width: 100%;
+    height: 100vh;
+    /* chiếm toàn màn hình */
+    display: flex;
+    flex-direction: column;
+    /* header trên - nội dung dưới */
+    background: transparent;
+}
+
+header {
+    display: flex;
+    justify-content: flex-end;
+    /* đẩy tất cả sang phải */
+    align-items: center;
+    padding: 15px 40px;
+    gap: 30px;
+    background: rgba(255, 255, 255, 0.9);
+    /* nền mờ nhẹ cho header */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+nav {
+    display: flex;
+    gap: 40px;
+}
+
+
+/* Navigation */
+nav a {
+    color: #000;
+    text-decoration: none;
+    margin-right: 40px;
+    font-size: 18px;
+    font-weight: bold;
+    transition: color 0.3s;
+    position: relative;
+    padding: 8px 12px;
+}
+
+nav a:hover {
+    color: #0658f0;
+}
+
+nav a.current-page::after {
+    content: "";
+    position: absolute;
+    bottom: 0px;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background-color: #4f555c;
+    border-radius: 2px;
+}
+
+/* ------BTN-LOGIN----- */
+.user-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.user-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    border: 2px solid #8fbcd3;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.user-btn img {
+    width: 20px;
+    height: 20px;
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 110%;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.15);
+    min-width: 180px;
+    z-index: 10;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 10px 15px;
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+}
+
+.dropdown-menu a:hover {
+    background: #f0f0f0;
+}
+
+/* Hover để hiện menu */
+.user-dropdown:hover .dropdown-menu {
+    display: block;
+}
+
+/* Hover để hiện menu */
+.user-dropdown:hover .dropdown-menu {
+    display: block;
+}
+
+
+/* Layout chính */
+.contact-section {
+    padding: 40px 20px;
+}
+
+.contact-container {
+    max-width: 1100px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+}
+
+/* Form bên trái */
+.contact-form {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px 30px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+}
+
+.form-title {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #222;
+}
+
+.form-row {
+    margin-bottom: 16px;
+}
+
+.form-row label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.form-row input,
+.form-row textarea {
+    width: 90%;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all .2s;
+}
+
+.form-row input:focus,
+.form-row textarea:focus {
+    outline: none;
+    border-color: #00aaff;
+    box-shadow: 0 0 8px rgba(0, 170, 255, 0.15);
+}
+
+textarea {
+    resize: vertical;
+}
+
+/* Nút gửi */
+.form-actions {
+    text-align: center;
+}
+
+.btn-submit {
+    background: white;
+    color: #00aaff;
+    font-weight: bold;
+    padding: 10px 28px;
+    border: 2px solid #00aaff;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-submit:hover {
+    background: #00aaff;
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Ảnh bên phải */
+.contact-image img {
+    width: 60%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .contact-container {
+        grid-template-columns: 1fr;
+    }
+
+    .contact-image {
+        display: none;
+    }
+
+    /* ẩn ảnh trên mobile */
+}
+
+
+.footer {
+    background: #fff;
+    /* border-top: 1px solid #ddd; */
+    /* margin-top: 40px; */
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.footer-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 30px;
+    padding: 40px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.footer-col h3 {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.footer-col ul {
+    list-style: none;
+    padding: 0;
+}
+
+.footer-col ul li {
+    margin-bottom: 8px;
+}
+
+.footer-col ul li a {
+    color: #666;
+    text-decoration: none;
+}
+
+.footer-col ul li a:hover {
+    text-decoration: underline;
+}
+
+.footer-col p {
+    margin: 8px 0;
+    color: #444;
+}
+
+.social-icons a img {
+    width: 28px;
+    margin-right: 10px;
+    filter: grayscale(100%);
+    transition: 0.3s;
+}
+
+.social-icons a img:hover {
+    filter: none;
+}
+
+.footer-bottom {
+    background: #1d1c1c;
+    color: #fff;
+    text-align: center;
+    padding: 15px;
+    font-size: 13px;
+}
+
+.footer-bottom a {
+    color: #fff;
+    text-decoration: none;
+    margin: 0 5px;
+}

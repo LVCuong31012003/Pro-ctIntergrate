@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết chuyến đi</title>
+    <link rel="stylesheet" th:href="@{/css/VL_ChiTiet_ChuyenDi.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+
+<!-- Header dùng chung -->
+<div th:replace="fragments/_header :: body"></div>
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+    <a th:href="@{/search}">Quay lại</a> <span class="sep">&gt;</span>
+    <span>Chi tiết chuyến đi</span>
+</div>
+
+<div class="container">
+    <!-- Thông tin chuyến -->
+    <div class="trip-card">
+        <div class="trip-left">
+            <img class="main-image" id="mainImage"
+                 th:src="${t.imagePath != null} ? @{/{p}(p=${t.imagePath})} : @{/img/lon.png}"
+                 alt="Xe limousine">
+            <!-- nếu chỉ có 1 ảnh thì có thể ẩn toàn bộ thumbs; ở đây demo ẩn luôn -->
+            <div class="thumbs" id="thumbs" style="display:none"></div>
+        </div>
+
+        <div class="trip-right">
+            <div class="price-box" id="priceBox">
+                <span class="new-price" th:text="${'Từ ' + #numbers.formatInteger(t.price,0) + 'đ'}">Từ 299.000đ</span>
+                <!-- giả lập giá cũ/discount nếu bạn có -->
+                <span class="old-price" style="display:none">350.000đ</span>
+                <span class="discount" style="display:none">-15%</span>
+            </div>
+
+            <h2 class="title" th:text="${t.route}">Limousine 24 phòng đôi</h2>
+
+            <div class="trip-info">
+                <div class="time-point">
+                    <div class="dot start"></div>
+                    <div class="time" th:text="${t.departTime != null ? #temporals.format(t.departTime,'HH:mm') : ''}">
+                        05:00
+                    </div>
+                    <div class="location" th:text="${t.pickupPoint}">Văn phòng Quận 5</div>
+                </div>
+                <div class="timeline">
+                    <span th:text="${(t.durationMinutes/60) + 'h' + (t.durationMinutes%60) + 'm'}">6h35m</span>
+                </div>
+                <div class="time-point">
+                    <div class="dot end"></div>
+                    <div class="time"
+                         th:text="${t.arrivalTime != null ? #temporals.format(t.arrivalTime,'HH:mm') : ''}">11:30
+                    </div>
+                    <div class="location" th:text="${t.dropoffPoint}">Văn phòng Nha Trang</div>
+                </div>
+            </div>
+
+            <!-- Trạng thái ghế -->
+            <p class="seat-left" th:if="${t.totalSeats != null}">
+                <span th:text="${'Còn ' + (t.remainingSeats != null ? t.remainingSeats : 0) + ' chỗ trống'}">Còn 15 chỗ trống</span>
+                <span th:text="${' • Xe: ' + t.busPlate}"> • Xe: 51A-12345</span>
+            </p>
+
+            <!-- Chưa login -->
+            <div sec:authorize="isAnonymous()">
+                <a th:href="@{/booking/start(tripId=${t.id})}">
+                    <button class="btn-choose">Chọn chỗ / Đặt vé</button>
+                </a>
+            </div>
+
+            <!-- Đã login -->
+            <div sec:authorize="isAuthenticated()">
+                <a th:href="@{/booking/start(tripId=${t.id})}">
+                    <button class="btn-choose">Chọn chỗ / Đặt vé</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <div class="tab active" data-tab="dontra">Đón/Trả</div>
+        <div class="tab" data-tab="tienich">Tiện Ích</div>
+        <div class="tab" data-tab="danhgia">Đánh Giá ([[${t.reviewsCount}]])</div>
+    </div>
+
+    <!-- Tab: Đón/Trả -->
+    <div class="tab-content active" id="dontra">
+        <h3>Lưu ý:</h3>
+        <p>Các mốc thời gian đón, trả bên dưới là dự kiến, có thể thay đổi tuỳ tình hình thực tế.</p>
+        <div class="don-tra">
+            <div>
+                <h4>Điểm Đón</h4>
+                <div th:each="p : ${#strings.arraySplit(t.pickupPoint ?: '', ';')}">
+                    <p th:text="${p}">04:00 • Văn phòng Tân Phú</p>
+                </div>
+            </div>
+            <div>
+                <h4>Điểm Trả</h4>
+                <div th:each="p : ${#strings.arraySplit(t.dropoffPoint ?: '', ';')}">
+                    <p th:text="${p}">11:30 • Văn phòng Nha Trang</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Tiện ích -->
+    <div class="tab-content" id="tienich">
+        <h3>Tiện Ích</h3>
+        <div class="tien-ich-list">
+            <div class="tien-ich-item" th:each="a : ${t.amenities}">
+                <i class="fa-solid fa-circle-check"></i><span th:text="${a}">Wifi</span>
+            </div>
+            <div th:if="${#lists.isEmpty(t.amenities)}" style="color:#888">Chưa có thông tin tiện ích</div>
+        </div>
+    </div>
+
+    <!-- Tab: Đánh giá -->
+    <div class="tab-content" id="danhgia">
+        <div class="review-container">
+            <div class="score-summary">
+                <p>Đánh giá tổng: <strong th:text="${#numbers.formatDecimal(t.avgRating,1,1)} + ' ⭐'">4.8 ⭐</strong></p>
+            </div>
+
+            <!-- Danh sách review -->
+            <div class="review-item" th:each="r : ${reviews.content}">
+                <div class="user-info">
+                    <div class="avatar" th:text="${#strings.substring(r.username,0,1)}">U</div>
+                    <div>
+                        <p class="username" th:text="${r.username}">User</p>
+                        <p class="date" th:text="${#temporals.format(r.createdDate, 'dd/MM/yyyy')}">26/08/2025</p>
+                    </div>
+                </div>
+                <div class="stars" th:text="${#strings.repeat('★', r.rating)}">★★★★★</div>
+                <p class="comment" th:text="${r.comment}">Nhận xét...</p>
+            </div>
+
+            <div th:if="${reviews.content.isEmpty()}" style="color:#888">Chưa có đánh giá.</div>
+
+            <!-- Phân trang đánh giá -->
+            <div class="pagination" th:if="${reviews.totalPages > 1}">
+                <a th:classappend="${reviews.first} ? 'disabled'"
+                   th:href="@{/trip/{id}(id=${t.id}, page=${reviews.number-1}, size=${reviews.size})}">&lt;</a>
+                <span th:each="i : ${#numbers.sequence(0, reviews.totalPages-1)}"
+                      th:classappend="${i==reviews.number} ? 'active'">
+          <a th:href="@{/trip/{id}(id=${t.id}, page=${i}, size=${reviews.size})}"
+             th:text="${i+1}">1</a>
+        </span>
+                <a th:classappend="${reviews.last} ? 'disabled'"
+                   th:href="@{/trip/{id}(id=${t.id}, page=${reviews.number+1}, size=${reviews.size})}">&gt;</a>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="hidden" id="tripId" th:value="${t.id}">
+<input type="hidden" id="tripPrice" th:value="${t.price}">
+<!-- Footer chung -->
+<div th:replace="fragments/_footer :: body"></div>
+
+<!-- ===== POPUP CHỌN GHẾ (1 tầng, scroll nếu nhiều) ===== -->
+
+<div id="seatPopup" class="popup" style="display:none">
+    <div class="popup-content">
+        <div class="popup-header">
+            <h3>Chọn ghế của bạn</h3>
+            <span class="close-btn" id="closeSeat">&times;</span>
+        </div>
+
+        <div class="popup-body">
+            <!-- Chú thích -->
+            <div class="legend">
+                <h4>Chú thích</h4>
+                <p><span class="seat sold"></span> Ghế đã hết</p>
+                <p><span class="seat selected"></span> Đang chọn</p>
+                <p><span class="seat single"></span> Ghế đơn - <b id="legendSinglePrice">0 đ</b></p>
+                <!-- Nếu sau này có ghế đôi, bạn bật dòng dưới và set giá -->
+                <!-- <p><span class="seat double"></span> Ghế đôi - <b id="legendDoublePrice">0 đ</b></p> -->
+            </div>
+
+            <!-- Sơ đồ ghế (1 tầng) -->
+            <div class="seat-map">
+                <div class="floor">
+                    <h5>Tầng dưới</h5>
+                    <div id="seatScroll" class="seats scrollable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="popup-footer">
+            <button class="btn-back" id="btnBack">Quay Lại</button>
+            <div class="total">Đã chọn: <span id="count">0</span> ghế · Tổng cộng: <span id="totalPrice">0 đ</span>
+            </div>
+            <form th:action="@{/checkout/hold}" method="post" id="holdForm" style="margin:0">
+                <input type="hidden" name="tripId" th:value="${t.id}">
+                <input type="hidden" name="method" value="COD">
+                <input type="hidden" name="seats" id="seatsInput">
+                <input type="hidden" name="amount" id="amountInput">
+                <button type="submit" class="btn-continue">Tiếp tục</button>
+            </form>
+        </div>
+    </div>
+</div>
+<!--popup chọn điểm đón, trả-->
+<div class="pickup-popup-overlay" id="pickupPopup" style="display:none">
+    <div class="pickup-popup-container">
+        <div class="pickup-popup-title">
+            <span>Chọn điểm đón / trả</span>
+            <button class="pickup-popup-close" id="closePickup">&times;</button>
+        </div>
+
+        <div class="pickup-popup-content">
+            <!-- Điểm đón -->
+            <div class="pickup-column">
+                <h3>Điểm Đón</h3>
+                <ul class="pickup-list" id="pickupList"></ul>
+            </div>
+            <!-- Điểm trả -->
+            <div class="dropoff-column">
+                <h3>Điểm Trả</h3>
+                <ul class="dropoff-list" id="dropoffList"></ul>
+            </div>
+        </div>
+
+        <div class="pickup-popup-footer">
+            <button class="pickup-btn-back" id="pickupBack">Quay Lại</button>
+            <div class="pickup-total-price">Tổng cộng: <strong id="pickupTotal">0 đ</strong></div>
+
+            <form th:action="@{/checkout/pickup}" method="post" id="pickupForm" style="margin:0">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="bookingId" id="bookingId">
+                <input type="hidden" name="pickupStopId" id="pickupStopId">
+                <input type="hidden" name="dropoffStopId" id="dropoffStopId">
+                <button type="submit" class="pickup-btn-continue">Tiếp Tục</button>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- ===== JS điều khiển popup/ghế ===== -->
+<script>
+    // --- Config/biến từ BE ---
+    const tripId = Number(document.getElementById('tripId').value);
+    const priceSingle = Number(document.getElementById('tripPrice').value); // giá mặc định mỗi ghế
+
+    // --- DOM refs ---
+    const seatPopup = document.getElementById('seatPopup');
+    const closeSeat = document.getElementById('closeSeat');
+    const seatWrap = document.getElementById('seatScroll');
+    const totalSpan = document.getElementById('totalPrice');
+    const countSpan = document.getElementById('count');
+    const seatsInput = document.getElementById('seatsInput');
+    const amountInput = document.getElementById('amountInput');
+    const btnBack = document.getElementById('btnBack');
+
+    // Legend giá
+    document.getElementById('legendSinglePrice').textContent = vnd(priceSingle);
+    // Mở popup nếu có ?open=seats
+    document.addEventListener('DOMContentLoaded', () => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('open') === 'seats') {
+            openPopup();
+            url.searchParams.delete('open');
+            window.history.replaceState({}, '', url);
+        }
+    });
+
+    closeSeat.addEventListener('click', closePopup);
+    btnBack.addEventListener('click', closePopup);
+    window.addEventListener('click', (e) => {
+        if (e.target === seatPopup) closePopup();
+    });
+
+    function openPopup() {
+        seatPopup.style.display = 'flex';
+        renderSeats(); // tải snapshot và vẽ
+    }
+
+    function closePopup() {
+        seatPopup.style.display = 'none';
+    }
+
+    // Lưu trạng thái chọn
+    const chosen = new Set();
+
+    async function renderSeats() {
+        chosen.clear();
+        syncChosen();
+        // lấy snapshot từ API
+        const res = await fetch(`/booking/api/seats/${tripId}`, {headers: {'Accept': 'application/json'}});
+        if (!res.ok) {
+            alert('Không tải được danh sách ghế');
+            return;
+        }
+        const data = await res.json(); // { totalSeats, unavailable: [] }
+
+        // Vẽ grid: 1 tầng, có scroll
+        seatWrap.innerHTML = '';
+        // Bạn muốn mỗi hàng bao nhiêu ghế? chỉnh columns trong CSS. Ở đây chỉ render item.
+        for (let i = 1; i <= (data.totalSeats ?? 0); i++) {
+            const div = document.createElement('div');
+            div.className = 'seat single'; // mặc định
+
+            div.dataset.price = String(priceSingle);
+
+            div.title = 'Ghế ' + i;
+            div.textContent = i;
+
+            if (data.unavailable && data.unavailable.includes(i)) {
+                div.classList.add('sold');
+            } else {
+                div.addEventListener('click', () => toggleSeat(i, div));
+            }
+            seatWrap.appendChild(div);
+        }
+    }
+
+    function toggleSeat(no, el) {
+        if (el.classList.contains('sold')) return;
+        if (el.classList.contains('selected')) {
+            el.classList.remove('selected');
+            chosen.delete(no);
+        } else {
+            el.classList.add('selected');
+            chosen.add(no);
+        }
+        syncChosen();
+    }
+
+    function syncChosen() {
+        const arr = Array.from(chosen).sort((a, b) => a - b);
+        countSpan.textContent = String(arr.length);
+        seatsInput.value = arr.join(',');
+
+        // Tính tổng = sum theo data-price từng ghế (để sẵn hook ghế đôi)
+        let sum = 0;
+        arr.forEach(n => {
+            const el = seatWrap.querySelector(`.seat:not(.sold):not(.disabled):nth-child(${n})`);
+            // nth-child không an toàn nếu bạn đổi bố cục, nên fallback:
+            const seatEl = Array.from(seatWrap.children).find(e => e.textContent == String(n));
+            const p = seatEl ? Number(seatEl.dataset.price || priceSingle) : priceSingle;
+            sum += p;
+        });
+        amountInput.value = String(sum);
+        totalSpan.textContent = vnd(sum);
+    }
+
+    function vnd(n) {
+        return (Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+    }
+</script>
+<!--js điều khiển đo trả-->
+<script>
+    const tripId1 = Number(document.getElementById('tripId').value);
+    const priceSingle1 = Number(document.getElementById('tripPrice').value);
+    const bookingFromUrl = new URL(window.location.href).searchParams.get('booking');
+
+    const pickupPopup  = document.getElementById('pickupPopup');
+    const pickupListEl = document.getElementById('pickupList');
+    const dropListEl   = document.getElementById('dropoffList');
+    const bookingIdInp = document.getElementById('bookingId');
+    const pickupInp    = document.getElementById('pickupStopId');
+    const dropInp      = document.getElementById('dropoffStopId');
+    const pickupTotal  = document.getElementById('pickupTotal');
+    document.addEventListener('DOMContentLoaded', () => {
+        if (bookingFromUrl) {
+            // mở popup & nạp danh sách
+            openPickup(bookingFromUrl);
+            // dọn query
+            const u = new URL(window.location.href);
+            u.searchParams.delete('open'); u.searchParams.delete('booking');
+            window.history.replaceState({}, '', u);
+        }
+    });
+
+
+    document.getElementById('pickupBack').addEventListener('click', ()=> pickupPopup.style.display='none');
+    document.getElementById('closePickup').addEventListener('click', ()=> pickupPopup.style.display='none');
+
+    async function openPickup(bookingId) {
+        bookingIdInp.value = bookingId;
+        pickupTotal.textContent = vnd(priceSingle1); // hoặc lấy từ booking nếu bạn lưu tổng tiền
+        pickupPopup.style.display = 'flex';
+
+        // gọi API lấy điểm đón/trả
+        const res = await fetch(`/booking/stops/${tripId1}`, {headers:{Accept:'application/json'}});
+        if (!res.ok) { alert('Không tải được điểm đón/trả'); return; }
+        const data = await res.json(); // { pickups:[], dropoffs:[] }
+        renderStops(pickupListEl, data.pickups, 'pickup', pickupInp);
+        renderStops(dropListEl, data.dropoffs, 'dropoff', dropInp);
+    }
+
+    function renderStops(root, list, name, hiddenInput) {
+        root.innerHTML = '';
+        list.forEach(s => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+        <label>
+          <input type="radio" name="${name}" value="${s.id}">
+          <span class="time">${s.time || ''}</span>
+          <div class="info">
+            <strong>${esc(s.name)}</strong>
+            <p>${esc(s.address)}</p>
+          </div>
+        </label>
+      `;
+            root.appendChild(li);
+        });
+        // handle chọn
+        root.addEventListener('change', e => {
+            if (e.target.name === name) hiddenInput.value = e.target.value;
+        }, { once: true }); // set listener 1 lần là đủ
+    }
+
+    function vnd(n){ return (Number(n)||0).toLocaleString('vi-VN')+' đ'; }
+    function esc(s){ return (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+</script>
+
+<script>
+    // Tabs
+    const tabs = document.querySelectorAll(".tab");
+    const contents = document.querySelectorAll(".tab-content");
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            tabs.forEach(t => t.classList.remove("active"));
+            contents.forEach(c => c.classList.remove("active"));
+            tab.classList.add("active");
+            document.getElementById(tab.dataset.tab).classList.add("active");
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Xác Nhận Đặt Vé Thành Công</title>
+    <link rel="stylesheet" th:href="@{/css/XacNhan_DatVe.css}">
+</head>
+<body>
+<div th:replace="fragments/_header :: body"></div>
+
+<div class="container">
+    <div class="breadcrumb">
+        <a th:href="@{/}">Quay lại</a> >
+        <a th:href="@{/checkout/pay(booking=${vm.bookingId})}">Thanh Toán</a> >
+        <span>Xác Nhận Đặt Vé Thành Công</span>
+    </div>
+
+    <div class="message-box">
+        <p>Cảm ơn bạn! Đơn hàng của bạn đã được xác nhận.</p>
+    </div>
+
+    <main class="main">
+        <!-- Cột trái -->
+        <div class="left">
+            <div class="customer-card">
+                <h3>THÔNG TIN KHÁCH HÀNG</h3>
+
+                <div class="info-row">
+                    <p><b>Tên Khách Hàng :</b>
+                        <span th:text="${vm.customerName}">VyTaa</span></p>
+                    <p><b>Mã Vé :</b>
+                        <span th:text="${vm.bookingCode != null ? vm.bookingCode : vm.bookingId}">DL001</span></p>
+                </div>
+
+                <div class="info-row">
+                    <p><b>Email :</b> <span th:text="${vm.customerEmail}">abc@gmail.com</span></p>
+                </div>
+                <div class="info-row">
+                    <p><b>Số Điện Thoại :</b> <span th:text="${vm.customerPhone}">0123</span></p>
+                </div>
+
+                <div class="info-row" th:if="${vm.pickupName != null}">
+                    <p><b>Điểm Đón :</b>
+                        <span th:text="${vm.pickupName}">Trạm Hàng Xanh</span><br>
+                        <span th:text="${vm.pickupAddress}">496 Điện Biên Phủ...</span>
+                    </p>
+                </div>
+                <div class="info-row" th:if="${vm.departTime != null}">
+                    <p><b>Thời Gian Đón :</b>
+                        <span th:text="${#temporals.format(vm.departTime,'HH:mm')}">23:30</span></p>
+                </div>
+
+                <div class="card-footer">
+                    <button class="btn-reply" id="openFeedback">PHẢN HỒI</button>
+                </div>
+
+                <!-- Popup phản hồi -->
+                <div class="popup-overlay" id="popupFeedback" style="display:none">
+                    <div class="popup-content">
+                        <h3>THÔNG TIN PHẢN HỒI</h3>
+
+                        <input type="text" class="input-field" th:value="${vm.bookingCode!=null?vm.bookingCode:vm.bookingId}" readonly>
+
+                        <form th:action="@{/review}" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="bookingId" th:value="${vm.bookingId}">
+                            <textarea class="textarea-field" name="comment" placeholder="Nội dung phản hồi" required></textarea>
+
+                            <label class="upload-box">
+                                <input type="file" name="image" hidden accept="image/*">
+                                <img src="https://img.icons8.com/ios-filled/50/000000/camera.png" alt="camera">
+                                <p>Thêm hình ảnh minh chứng (không bắt buộc)</p>
+                            </label>
+
+                            <div class="popup-actions">
+                                <button class="btn-send" type="submit">Gửi</button>
+                                <button type="button" class="btn-close" data-close="popupFeedback">Đóng</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Cột phải -->
+        <div class="right">
+            <div class="trip-card">
+                <h3>THÔNG TIN CHUYẾN ĐI</h3>
+
+                <div class="trip-header">
+                    <div class="trip-date">
+                        <img src="/img/chuyenxe.png" alt="bus" class="icon">
+                        <span th:text="${#temporals.format(vm.departDate, 'E, dd/MM/yyyy')}">T5, 28/08/2025</span>
+                    </div>
+                    <a href="#" id="openTrip">Chi tiết</a>
+
+                    <!-- Popup chi tiết -->
+                    <div id="popupTrip" class="popup-overlay" style="display:none">
+                        <div class="popup-content">
+                            <h3>CHI TIẾT THÔNG TIN CHUYẾN ĐI</h3>
+                            <p><b>Mã Vé:</b> <span th:text="${vm.bookingCode!=null?vm.bookingCode:vm.bookingId}">DL01</span></p>
+                            <p><b>Tuyến:</b> <span th:text="${vm.route}">Sài Gòn - Nha Trang</span></p>
+                            <p><b>Nhà Xe:</b> <span th:text="${vm.busName}">Đà Lạt</span></p>
+                            <p><b>Chuyến:</b>
+                                <span th:text="${#temporals.format(vm.departTime,'HH:mm')}">23:30</span> •
+                                <span th:text="${#temporals.format(vm.departDate,'E, dd/MM/yyyy')}">T5...</span>
+                            </p>
+                            <p><b>Số Lượng:</b> <span th:text="${vm.seatCodes.size()}">1</span> vé</p>
+                            <p><b>Mã ghế / Giường:</b>
+                                <span th:each="s,iter : ${vm.seatCodes}"
+                                      th:text="${s + (iter.last?'':', ')}">3T</span>
+                            </p>
+                            <p><b>Tạm Tính:</b>
+                                <span th:text="${#numbers.formatInteger(vm.unitPrice * vm.seatCodes.size(), 0)}">900000</span>đ
+                            </p>
+                            <p th:if="${vm.insurance}">
+                                <b>Bảo Hiểm Chuyến Đi:</b> +20.000đ/ghế
+                            </p>
+
+                            <h4 th:if="${vm.pickupName != null}">Điểm Đón</h4>
+                            <p th:if="${vm.pickupName != null}" th:text="${vm.pickupName}">Trạm Hàng Xanh</p>
+                            <small th:if="${vm.pickupName != null}">
+                                Dự kiến đón lúc:
+                                <span th:text="${#temporals.format(vm.pickupTime,'HH:mm')}">23:30</span>
+                                <span th:text="${#temporals.format(vm.departDate,'dd/MM/yyyy')}">28/08/2025</span>
+                            </small>
+
+                            <h4 th:if="${vm.dropoffName != null}">Điểm Trả</h4>
+                            <p th:if="${vm.dropoffName != null}" th:text="${vm.dropoffName}">Cây xăng 74</p>
+                            <small th:if="${vm.pickupName != null}">
+                                Dự kiến trả lúc:
+                                <span th:text="${#temporals.format(vm.dropOffTime,'HH:mm')}">23:30</span>
+                                <span th:text="${#temporals.format(vm.finalDate,'dd/MM/yyyy')}">28/08/2025</span>
+                            </small>
+                            <button type="button" data-close="popupTrip" class="close-btn">Đóng</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="trip-info">
+                    <img class="trip-img"
+                         th:src="${vm.imagePath != null ? '/' + vm.imagePath : '/img/thanhtoan.png'}"
+                         alt="xe">
+
+                    <div class="trip-details">
+                        <h4 th:text="${vm.busName}">Đà Lạt</h4>
+                        <p th:text="${vm.route}">Limousine 24 phòng đôi</p>
+                        <p>
+                            <img src="/img/user1.png" class="icon">
+                            <span th:text="${vm.seatCodes.size()}">1</span>
+                            &nbsp;&nbsp; Mã ghế:
+                            <span th:each="s,iter : ${vm.seatCodes}"
+                                  th:text="${s + (iter.last?'':', ')}">3T</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Điểm khởi hành -->
+                <div class="trip-time" th:if="${vm.pickupName != null}">
+                    <div class="time-item">
+                        <strong th:text="${#temporals.format(vm.pickupTime,'HH:mm')}">23:30</strong> <br>
+                        <span th:text="${#temporals.format(vm.departDate,'(dd/MM)')}">(28/08)</span>
+                    </div>
+                    <div class="time-icon">
+                        <img src="/img/dinhvi1.png" class="icon">
+                    </div>
+                    <div class="time-info">
+                        <b th:text="${vm.pickupName}">Trạm Hàng Xanh</b>
+                        <p th:text="${vm.pickupAddress}">Địa chỉ...</p>
+                    </div>
+                </div>
+
+                <!-- Điểm đến (nếu có) -->
+                <div class="trip-time" th:if="${vm.dropoffName != null}">
+                    <div class="time-item">
+                        <!-- tính giờ đến = thời gian đi + duration (hiện để trống nếu bạn chưa tính ở BE) -->
+                        <strong th:text="${vm.dropOffTime}">05:00</strong> <br>
+                        <span th:text="${#temporals.format(vm.finalDate,'(dd/MM)')}">(28/08)</span>
+                    </div>
+                    <div class="time-icon">
+                        <img src="/img/dinhvi.png" class="icon">
+                    </div>
+                    <div class="time-info">
+                        <b th:text="${vm.dropoffName}">Điểm đến</b>
+                        <p th:text="${vm.dropoffAddress}">Địa chỉ...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer class="footer">
+    <!-- giữ footer như bạn có -->
+    <div class="footer-bottom">
+        <p>© 2025 Hệ thống Đặt Vé Chuyến Xe - Tất cả quyền được bảo lưu.</p>
+    </div>
+</footer>
+
+<script>
+    // mở/đóng popup
+    function openPopup(id){ document.getElementById(id).style.display='flex'; }
+    function closePopup(id){ document.getElementById(id).style.display='none'; }
+
+    document.getElementById("openTrip")?.addEventListener("click", e => {
+        e.preventDefault(); openPopup("popupTrip");
+    });
+    document.getElementById("openFeedback")?.addEventListener("click", e => {
+        e.preventDefault(); openPopup("popupFeedback");
+    });
+
+    document.querySelectorAll(".btn-close,.close-btn").forEach(btn=>{
+        btn.addEventListener("click", function(){
+            const id = this.getAttribute("data-close");
+            if(id) closePopup(id);
+        });
+    });
+
+    window.addEventListener("click", e => {
+        if (e.target.classList?.contains("popup-overlay")) {
+            e.target.style.display = "none";
+        }
+    });
+</script>
+<script>
+    document.querySelector('.upload-box input[type="file"]').addEventListener('change', function (event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = event.target.closest('.upload-box').querySelector('img');
+            img.src = e.target.result; // hiển thị ảnh preview
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Xử lý nút Đóng popup
+        document.querySelectorAll(".btn-close").forEach(btn => {
+            btn.addEventListener("click", function() {
+                const popupId = this.getAttribute("data-close");
+                const popup = document.getElementById(popupId);
+                popup.style.display = "none";
+
+                // Clear toàn bộ form trong popup
+                const form = popup.querySelector("form");
+                if (form) {
+                    form.reset(); // reset input, textarea
+                }
+
+                // Reset lại ảnh về icon camera mặc định
+                const img = popup.querySelector(".upload-box img");
+                if (img) {
+                    img.src = "https://img.icons8.com/ios-filled/50/000000/camera.png";
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

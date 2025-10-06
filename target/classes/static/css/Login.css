@@ -1,0 +1,364 @@
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    /* height: 100vh; */
+    display: flex;
+    flex-direction: column;
+    /* để có header + nội dung bên dưới */
+    font-family: Arial, sans-serif;
+    background: url("/img/Forgot\ Password.png") no-repeat center center/cover;
+    /* thay bg.jpg bằng ảnh nền thật */
+}
+
+/* --- Header --- */
+.container {
+    width: 100%;
+    height: 100vh;
+    /* chiếm toàn màn hình */
+    display: flex;
+    flex-direction: column;
+    /* header trên - nội dung dưới */
+    background: transparent;
+}
+
+
+header {
+    display: flex;
+    justify-content: flex-end;
+    /* đẩy tất cả sang phải */
+    align-items: center;
+    padding: 15px 40px;
+    gap: 30px;
+    background: rgba(255, 255, 255, 0.9);
+    /* nền mờ nhẹ cho header */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+nav {
+    display: flex;
+    gap: 40px;
+}
+
+
+/* Navigation */
+nav a {
+    color: #000;
+    text-decoration: none;
+    margin-right: 40px;
+    font-size: 18px;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+nav a:hover {
+    color: #0658f0;
+}
+
+/* Nút LOGIN */
+.login-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    border: 2px solid #8fbcd3;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.login-btn .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.login-btn:hover {
+    background: #00aaff;
+    color: white;
+}
+
+.login-btn:hover .icon {
+    filter: brightness(0) invert(1);
+}
+
+
+
+
+
+.main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* padding: 36px 20px; */
+}
+
+/* Hộp form */
+.auth-box {
+    width: 100%;
+    max-width: 520px;
+    background: #fff;
+    padding: 32px 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(16, 24, 40, 0.08);
+    margin-top: 40px;
+    margin-bottom: 40px;
+}
+
+/* Tiêu đề */
+.title {
+    text-align: center;
+    margin-bottom: 18px;
+    font-size: 24px;
+    color: #333;
+}
+
+/* Label & input */
+.label {
+    display: block;
+    margin: 14px 0 8px;
+    font-size: 16px;
+    color: #000000;
+}
+
+.input {
+    width: 100%;
+    padding: 12px 5px;
+    border-radius: 8px;
+    border: 1px solid #e3e7ee;
+    font-size: 15px;
+    outline: none;
+    font-style: italic;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.input:focus {
+    border-color: #00aaff;
+    box-shadow: 0 4px 12px rgba(0, 170, 255, 0.08);
+}
+
+
+
+/* Dòng tùy chọn (nhớ mật khẩu + link) */
+.row {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.between {
+    justify-content: space-between;
+}
+
+.center {
+    align-items: center;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 16px;
+    color: #444;
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: #00aaff;
+    /* màu checkbox hiện đại */
+}
+
+/* Link nhỏ */
+.links {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    flex-direction: column;
+}
+
+.link {
+    font-size: 15px;
+    color: #0288d1;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.link:hover {
+    opacity: 0.85;
+}
+
+/* Nút gửi */
+.btn-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+}
+
+.btn-primary {
+    background: white;
+    border: 2px solid #00aaff;
+    color: #00aaff;
+    padding: 10px 28px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+    font-size: 16px;
+}
+
+.btn-primary:hover {
+    background: #00aaff;
+    color: white;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .auth-box {
+        padding: 22px;
+        width: 92%;
+    }
+
+    .nav {
+        display: none;
+    }
+
+    /* ẩn nav trên mobile (thường dùng hamburger) */
+    .site-header {
+        padding: 12px 16px;
+    }
+}
+
+
+.login-divider {
+    text-align: center;
+    font-size: 16px;
+    color: #555;
+    margin: 20px 0;
+}
+
+
+.social-login {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.btn-social {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+
+.btn-social img {
+    width: 24px;
+    /* hoặc 20px nếu muốn nhỏ hơn nữa */
+    height: 24px;
+    object-fit: contain;
+    /* giữ nguyên tỉ lệ hình */
+}
+
+.btn-social:hover {
+    background: #f7f8f8;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Màu chữ riêng cho từng mạng */
+.btn-google span {
+    color: #3c4043;
+}
+
+.btn-facebook span {
+    color: #1877f2;
+    /* xanh Facebook */
+}
+
+.footer {
+    background: #fff;
+    /* border-top: 1px solid #ddd; */
+    /* margin-top: 40px; */
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.footer-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 30px;
+    padding: 40px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.footer-col h3 {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.footer-col ul {
+    list-style: none;
+    padding: 0;
+}
+
+.footer-col ul li {
+    margin-bottom: 8px;
+}
+
+.footer-col ul li a {
+    color: #666;
+    text-decoration: none;
+}
+
+.footer-col ul li a:hover {
+    text-decoration: underline;
+}
+
+.footer-col p {
+    margin: 8px 0;
+    color: #444;
+}
+
+.social-icons a img {
+    width: 28px;
+    margin-right: 10px;
+    filter: grayscale(100%);
+    transition: 0.3s;
+}
+
+.social-icons a img:hover {
+    filter: none;
+}
+
+.footer-bottom {
+    background: #1d1c1c;
+    color: #fff;
+    text-align: center;
+    padding: 15px;
+    font-size: 13px;
+}
+
+.footer-bottom a {
+    color: #fff;
+    text-decoration: none;
+    margin: 0 5px;
+}

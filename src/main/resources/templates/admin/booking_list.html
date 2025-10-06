@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:s="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>QUẢN LÝ BOOKING</title>
+    <link rel="stylesheet" th:href="@{/css/QUANLYBOOKING.css}">
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+    <style>
+        .status-canceled{color:#d11;font-weight:700}
+        .status-done{color:#0a0;font-weight:700}
+        .status-booked{color:#06c;font-weight:700}
+        .pagination button.active{background:#333;color:#fff}
+        .table-actions2{display:flex;gap:16px;align-items:end;margin:12px 0}
+        .search-wrapper{display:flex;gap:8px}
+        .search-wrapper input{padding:6px 8px}
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar của bạn… (bỏ qua cho ngắn) -->
+    <div th:replace="fragments/_admin_menu :: sidebar('BOOKING')"></div>
+    <div class="main">
+        <div class="page-title">
+            <a th:href="@{/admin/bookings}">Booking</a>
+        </div>
+
+        <div class="table-container">
+            <h3>DANH SÁCH VÉ ĐÃ ĐẶT</h3>
+
+            <!-- Tìm kiếm & Sort -->
+            <form class="table-actions2" method="get" th:action="@{/admin/bookings}">
+                <div class="search-box">
+                    <label for="search">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="search" name="q" th:value="${vm.q}" placeholder="Nhập từ khóa...">
+                        <button class="search-btn" type="submit">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="sort-box">
+                    <label for="sort">Sắp xếp theo</label>
+                    <button type="button" class="btn-sort"
+                            th:onclick="'location.href=\'' + @{/admin/bookings(sort='contactName',dir=${vm.dir=='desc'?'asc':'desc'},q=${vm.q},page=0)} + '\';'">
+                        <i class="fa fa-sort"></i>Tên
+                    </button>
+                </div>
+
+
+
+
+            </form>
+
+            <!-- Bảng -->
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã Vé</th>
+                    <th>Mã Xe</th>
+                    <th>Ngày Đặt</th>
+                    <th>Mã Ghế</th>
+                    <th>Tên Khách Hàng</th>
+                    <th>Chuyến Xe</th>
+                    <th>Ngày Khởi Hành</th>
+                    <th>Trạng Thái</th>
+                    <th>Hành Động</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(vm.items)}">
+                    <td colspan="9" style="text-align:center">Không có dữ liệu</td>
+                </tr>
+                <tr th:each="row : ${vm.items}">
+                    <td th:text="${#numbers.formatInteger(row.bookingId,0)}">001</td>
+                    <td th:text="${row.busId}">001</td>
+                    <td th:text="${#temporals.format(row.createdAt, 'dd/MM/yyyy')}">01/09/2025</td>
+                    <td>
+            <span th:if="${!#lists.isEmpty(row.seatNumbers)}">
+              <span th:each="s,stat : ${row.seatNumbers}">
+                <span th:text="${s}">001</span><span th:if="${!stat.last}">, </span>
+              </span>
+            </span>
+                        <span th:unless="${!#lists.isEmpty(row.seatNumbers)}">-</span>
+                    </td>
+                    <td th:text="${row.customerName != null ? row.customerName : '—'}">Nguyễn Văn A</td>
+                    <td th:text="${row.route}">Đà Nẵng - Huế</td>
+                    <td th:text="${row.departDate != null ? #temporals.format(row.departDate, 'dd/MM/yyyy') : '—'}">05/09/2025</td>
+                    <td>
+                         <span th:classappend="${@statusUtils.statusClass(row.status)}"
+                               th:text="${@statusUtils.labelStatus(row.status)}"></span>
+                    </td>
+
+                    <td>
+                        <a th:href="@{/admin/bookings/{id}(id=${row.bookingId})}" class="action-btn" title="Xem chi tiết">
+                            <i class="fa fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Phân trang -->
+            <div class="pagination" th:if="${vm.totalPages > 1}">
+                <a th:href="@{/admin/bookings(page=${vm.page - 1}, size=${vm.size}, q=${vm.q}, sort=${vm.sort}, dir=${vm.dir}, status=${vm.status})}"
+                   th:if="${vm.page > 0}">
+                    <button>Previous</button>
+                </a>
+
+                <span th:each="i : ${#numbers.sequence(0, vm.totalPages - 1)}">
+          <a th:href="@{/admin/bookings(page=${i}, size=${vm.size}, q=${vm.q}, sort=${vm.sort}, dir=${vm.dir})}">
+            <button th:classappend="${i == vm.page} ? 'active' : ''" th:text="${i + 1}">1</button>
+          </a>
+        </span>
+
+                <a th:href="@{/admin/bookings(page=${vm.page + 1}, size=${vm.size}, q=${vm.q}, sort=${vm.sort}, dir=${vm.dir}, status=${vm.status})}"
+                   th:if="${vm.page + 1 < vm.totalPages}">
+                    <button>Next</button>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Functions cho status label/class -->
+<!--<th:block th:with="-->
+<!--  labCONF='Đã Thanh Toán',labCONFIR='Đã Đặt',labCANC='Đã Hủy',labDONE='Đã Đi'">-->
+<!--    <script th:inline="javascript">-->
+<!--        /* no-op */-->
+<!--    </script>-->
+<!--</th:block>-->
+
+</body>
+</html>

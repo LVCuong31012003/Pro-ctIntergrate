@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Kết quả thanh toán</title></head>
+<body style="font-family: system-ui; text-align:center; margin-top:48px">
+<h2 th:text="${success} ? 'Thanh toán thành công 🎉' : 'Thanh toán thất bại/huỷ'"></h2>
+<p th:text="'Mã phản hồi: ' + ${params['vnp_ResponseCode']}"></p>
+<p th:text="'TransactionStatus: ' + ${params['vnp_TransactionStatus']}"></p>
+<a href="/my-trips">Về trang chuyến đi của tôi</a>
+</body>
+</html>

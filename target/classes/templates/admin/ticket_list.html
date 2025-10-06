@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>QUẢN LÝ VÉ</title>
+    <link rel="stylesheet" th:href="@{/css/QUANLYVE.css}">
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+    <style>
+        .stt-badge{padding:2px 6px;border-radius:6px}
+        .stt--paid{background:#e6ffed;color:#0a0}
+        .stt--hold{background:#fff6e6;color:#a60}
+        .stt--cancel{background:#ffe6e6;color:#b00}
+        .btn{padding:6px 10px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer}
+        .btn:hover{background:#f6f6f6}
+        .table-wrap{overflow:auto}
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar của bạn ... -->
+    <div th:replace="fragments/_admin_menu :: sidebar('TICKETS')"></div>
+    <div class="main">
+        <div class="feedback-box">
+            <h3>DANH SÁCH VÉ / CHUYẾN</h3>
+
+            <!-- Actions -->
+            <form class="table-actions2" method="get" th:action="@{/admin/tickets}">
+                <div class="search-box">
+                    <label for="q">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="q" name="q" th:value="${vm.q}" placeholder="Mã/Tuyến...">
+                        <button class="search-btn"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+
+                <div class="sort-box"
+                     th:with="
+               nextSort=${#strings.endsWith(vm.sort, ',DESC') ? 'departDate,ASC' : 'departDate,DESC'},
+               nextUrl =@{/admin/tickets(q=${vm.q}, page=${0}, size=${vm.trips.size}, sort=${nextSort})}">
+                    <label for="sort">Sắp xếp</label>
+                    <button type="button" class="btn-sort"
+                            th:attr="data-url=${nextUrl}"
+                            onclick="location.href=this.dataset.url">
+                        <i class="fa fa-sort"></i> Ngày khởi hành
+                        <span th:text="${vm.dir=='desc' ? '(Mới→Cũ)' : '(Cũ→Mới)'}"></span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- BẢNG CÁC CHUYẾN -->
+            <div class="table-wrap">
+                <table class="tickets-table" id="ticketsTable">
+                    <thead>
+                    <tr>
+                        <th>mã chuyến</th>
+                        <th>tuyến đường</th>
+                        <th>ngày đi</th>
+                        <th>giờ đi</th>
+                        <th>SL ghế</th>
+                        <th>Đã đặt</th>
+                        <th>Giá vé</th>
+                        <th>Doanh thu</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${vm.trips.content.isEmpty()}">
+                        <td colspan="9" style="text-align:center">Không có dữ liệu</td>
+                    </tr>
+                    <tr th:each="t : ${vm.trips.content}">
+                        <td th:text="${t.code}">CH0012</td>
+                        <td th:text="${t.route}">Hà Nội - Nam Định</td>
+                        <td th:text="${#temporals.format(t.departDate,'dd/MM/yyyy')}">05/10/2025</td>
+                        <td th:text="${#temporals.format(t.departTime,'HH:mm')}">07:30</td>
+                        <td th:text="${t.totalSeats}">40</td>
+                        <td th:text="${t.bookedSeats}">10</td>
+                        <td th:text="${#numbers.formatInteger(t.price,0)} + 'đ'">90,000</td>
+                        <td th:text="${#numbers.formatInteger(t.revenue,0)} + 'đ'">900,000</td>
+                        <td>
+                            <a class="btn"
+                               th:href="@{/admin/tickets(q=${vm.q}, sort=${vm.sort}, page=${vm.trips.number}, size=${vm.trips.size}, tripId=${t.tripId})}">
+                                Xem chi tiết
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang trips -->
+            <div class="pagination" th:if="${vm.trips.totalPages > 1}">
+                <a th:if="${vm.trips.number > 0}"
+                   th:href="@{/admin/tickets(q=${vm.q}, sort=${vm.sort}, page=${vm.trips.number-1}, size=${vm.trips.size})}"
+                   class="ghost">Previous</a>
+
+                <span th:each="i : ${#numbers.sequence(0, vm.trips.totalPages-1)}">
+          <a th:href="@{/admin/tickets(q=${vm.q}, sort=${vm.sort}, page=${i}, size=${vm.trips.size})}"
+             th:classappend="${i==vm.trips.number} ? 'active' : ''"
+             th:text="${i+1}">1</a>
+        </span>
+
+                <a th:if="${vm.trips.number+1 < vm.trips.totalPages}"
+                   th:href="@{/admin/tickets(q=${vm.q}, sort=${vm.sort}, page=${vm.trips.number+1}, size=${vm.trips.size})}"
+                   class="ghost">Next</a>
+            </div>
+
+            <!-- BẢNG CHI TIẾT KHÁCH HÀNG THEO CHUYẾN (hiện khi có tripId) -->
+            <div th:if="${detail != null}" style="margin-top:24px">
+                <h3>
+                    Chi tiết vé của chuyến:
+                    <span th:text="${detail.tripId}">0</span> —
+                    <span th:text="${detail.route}">Tuyến</span>
+                </h3>
+
+                <table class="orders-table" id="ordersTable">
+                    <thead>
+                    <tr>
+                        <th>mã vé</th>
+                        <th>tên người đặt</th>
+                        <th>email</th>
+                        <th>điểm đón</th>
+                        <th>điểm trả</th>
+                        <th>ghế</th>
+                        <th>trạng thái</th>
+                        <th>ngày đặt</th>
+                        <th>tổng tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${detail.bookings.content.isEmpty()}">
+                        <td colspan="9" style="text-align:center">Chưa có đơn đặt nào.</td>
+                    </tr>
+                    <tr th:each="b : ${detail.bookings.content}">
+                        <td th:text="${b.bookingId}">V000123</td>
+                        <td th:text="${b.customerName}">Nguyễn Minh Anh</td>
+                        <td th:text="${b.customerEmail}">minhanh@example.com</td>
+                        <td th:text="${b.pickupPoint}">BX Giáp Bát</td>
+                        <td th:text="${b.dropoffPoint}">BX Mỹ Đình</td>
+                        <td>
+              <span th:if="${!#lists.isEmpty(b.seatNumbers)}">
+                <span th:each="s,stat : ${b.seatNumbers}">
+                  <span th:text="${s}">12</span><span th:if="${!stat.last}">, </span>
+                </span>
+              </span>
+                            <span th:unless="${!#lists.isEmpty(b.seatNumbers)}">—</span>
+                        </td>
+                        <td th:text="${b.status}">PAID</td>
+                        <td th:text="${#temporals.format(b.createdAt,'dd/MM/yyyy HH:mm')}">09/09/2025</td>
+                        <td th:text="${#numbers.formatInteger(b.finalAmount,0)} + 'đ'">900,000</td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <!-- nếu muốn phân trang bảng detail, bạn có thể thêm query param riêng, ở ví dụ này để mặc định 10 dòng -->
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

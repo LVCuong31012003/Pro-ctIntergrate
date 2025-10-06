@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<head></head>
+<body>
+<header class="site-header">
+    <nav class="nav">
+        <a th:href="@{/}">Trang Chủ</a>
+        <a href="#tuyen-pho-bien">Tuyến Phổ Biến</a>
+        <a th:href="@{/contact}">Liên Hệ</a>
+    </nav>
+
+    <!-- Chưa đăng nhập -->
+    <div class="user-dropdown" sec:authorize="isAnonymous()">
+        <a th:href="@{/login}" class="user-btn">
+            <img src="/img/user.png" alt="Avatar">
+            <span>Đăng Nhập</span>
+        </a>
+    </div>
+
+    <!-- Đã đăng nhập -->
+    <div class="user-dropdown" sec:authorize="isAuthenticated()">
+        <button class="user-btn" id="accountBtn">
+            <img src="/img/user.png" alt="Avatar">
+            <span sec:authentication="name">account</span>
+            <i class="fa fa-caret-down" aria-hidden="true"></i>
+        </button>
+        <div class="dropdown-menu" id="accountMenu">
+
+            <a th:href="@{/customer/my-trips}">Chuyến xe của tôi</a>
+            <a th:href="@{/review}">Đánh giá của tôi</a>
+            <a th:href="@{/custom-users}">Thông tin tài khoản</a>
+            <a > <form th:action="@{/logout}" method="post" style="display: inline;">
+                <button type="submit" class="logout-icon" title="Đăng xuất" style="background:none; border:none; cursor:pointer;">
+                    Đăng xuất
+                </button>
+            </form></a>
+<!--            <form th:action="@{/logout}" method="post" style="margin:0">-->
+<!--                <button type="submit" class="linklike">Đăng xuất</button>-->
+<!--            </form>-->
+        </div>
+    </div>
+</header>
+
+<script>
+    // dropdown nhỏ
+    document.addEventListener('click', (e) => {
+        const btn = document.getElementById('accountBtn');
+        const menu = document.getElementById('accountMenu');
+        if (!btn || !menu) return;
+        if (btn.contains(e.target)) {
+            menu.classList.toggle('open');
+        } else if (!menu.contains(e.target)) {
+            menu.classList.remove('open');
+        }
+    });
+</script>
+</body>
+</html>

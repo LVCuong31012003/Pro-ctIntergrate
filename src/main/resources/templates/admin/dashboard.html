@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin</title>
+    <link rel="stylesheet" th:href="@{/css/Dashboard.css}">
+    <link rel="stylesheet" th:href="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css}">
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar (giữ nguyên của bạn) -->
+    <div th:replace="fragments/_admin_menu :: sidebar('DASH')"></div>
+    <div class="main">
+        <!-- Cards -->
+        <div class="cards">
+            <div class="card blue">
+                <h4>Tổng Số Vé Xe</h4>
+                <p class="value">
+                    <i class="fa-solid fa-ticket"></i>
+                    <span th:text="${#numbers.formatInteger(vm.totalSeats,0)}">0</span>
+                </p>
+                <span>
+          28 ngày gần nhất:
+          <b th:text="${#numbers.formatInteger(vm.seatsLast28,0)}">0</b>
+          —
+          <i th:text="${#numbers.formatDecimal(vm.seatsGrowthPct,1,1)} + '%'">0%</i>
+        </span>
+            </div>
+
+            <div class="card orange">
+                <h4>Vé Xe Mới Đặt</h4>
+                <p class="value">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span th:text="${#numbers.formatInteger(vm.bookingsLast28,0)}">0</span>
+                </p>
+                <span class="muted">Trong 28 ngày qua</span>
+            </div>
+
+            <div class="card purple">
+                <h4>Phản Hồi</h4>
+                <p class="value">
+                    <i class="fa-solid fa-comment-dots"></i>
+                    <span th:text="${#numbers.formatInteger(vm.feedbackTotal,0)}">0</span>
+                </p>
+                <span class="muted">Tổng phản hồi</span>
+            </div>
+
+            <div class="card green">
+                <h4>Tổng thu nhập</h4>
+                <p class="value">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span th:text="${#numbers.formatInteger(vm.revenueAll,0)}">0</span>
+                </p>
+                <span>
+          28 ngày gần nhất:
+          <i th:text="${#numbers.formatDecimal(vm.revenueGrowthPct,1,1)} + '%'">0%</i>
+        </span>
+            </div>
+        </div>
+
+        <!-- Vé mới cập nhật -->
+        <div class="table-container">
+            <h3>DANH SÁCH VÉ MỚI CẬP NHẬT</h3>
+
+            <form class="table-actions" method="get" th:action="@{/admin/dashboard}">
+                <div class="search-box">
+                    <label for="rq">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="rq" name="q" th:value="${vm.q}" placeholder="Nhập từ khóa...">
+                        <button class="search-btn"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+
+                <div class="sort-box"
+                     th:with="
+               nextSort=${#strings.endsWith(vm.sortRecent, ',DESC') ? 'createdAt,ASC' : 'createdAt,DESC'},
+               nextUrl =@{/admin/dashboard(q=${vm.q}, rpage=${0}, rsize=${vm.recent.size}, rsort=${nextSort},
+                                  apage=${vm.all.number}, asize=${vm.all.size}, asort=${vm.sortAll})}">
+                    <label for="sort">Sắp xếp</label>
+                    <button class="btn-sort" type="button"
+                            th:attr="data-url=${nextUrl}"
+                            onclick="location.href=this.dataset.url">
+                        <i class="fa fa-sort"></i> Sort
+                    </button>
+                </div>
+            </form>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã Vé</th>
+                    <th>Ngày Đặt</th>
+                    <th>Tên Khách Hàng</th>
+                    <th>Số Điện Thoại</th>
+                    <th>Chuyến Xe</th>
+                    <th>Ngày Khởi Hành</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${vm.recent.content.isEmpty()}">
+                    <td colspan="6">Dữ liệu trống...</td>
+                </tr>
+                <tr th:each="r : ${vm.recent.content}">
+                    <td th:text="${r.bookingId}">1</td>
+                    <td th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}">01/10/2025</td>
+                    <td th:text="${r.customerName}">Tên</td>
+                    <td th:text="${r.customerPhone}">SĐT</td>
+                    <td th:text="${r.route}">Route</td>
+                    <td>
+                        <span th:text="${#temporals.format(r.departDate,'dd/MM/yyyy')}">05/10/2025</span>
+                        <span th:text="${r.departTime!=null ? '(' + #temporals.format(r.departTime,'HH:mm') + ')' : ''}">(07:30)</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="pagination" th:if="${vm.recent.totalPages>1}">
+                <a th:if="${vm.recent.number>0}"
+                   th:href="@{/admin(q=${vm.q}, rpage=${vm.recent.number-1}, rsize=${vm.recent.size}, rsort=${vm.sortRecent},
+                              apage=${vm.all.number}, asize=${vm.all.size}, asort=${vm.sortAll})}">Previous</a>
+
+                <span th:each="i : ${#numbers.sequence(0, vm.recent.totalPages-1)}">
+          <a th:href="@{/admin(q=${vm.q}, rpage=${i}, rsize=${vm.recent.size}, rsort=${vm.sortRecent},
+                                apage=${vm.all.number}, asize=${vm.all.size}, asort=${vm.sortAll})}"
+             th:classappend="${i==vm.recent.number} ? 'active' : ''" th:text="${i+1}">1</a>
+        </span>
+
+                <a th:if="${vm.recent.number+1<vm.recent.totalPages}"
+                   th:href="@{/admin(q=${vm.q}, rpage=${vm.recent.number+1}, rsize=${vm.recent.size}, rsort=${vm.sortRecent},
+                              apage=${vm.all.number}, asize=${vm.all.size}, asort=${vm.sortAll})}">Next</a>
+            </div>
+        </div>
+
+        <!-- Tổng các vé -->
+        <div class="table-container">
+            <h3>DANH SÁCH TỔNG CÁC VÉ</h3>
+
+            <form class="table-actions2" method="get" th:action="@{/admin/dashboard}">
+                <div class="search-box">
+                    <label for="aq">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="aq" name="q" th:value="${vm.q}" placeholder="Nhập từ khóa...">
+                        <button class="search-btn"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+
+                <div class="sort-box"
+                     th:with="
+               nextSort=${#strings.endsWith(vm.sortAll, ',DESC') ? 'createdAt,ASC' : 'createdAt,DESC'},
+               nextUrl =@{/admin/dashboard(q=${vm.q}, apage=${0}, asize=${vm.all.size}, asort=${nextSort},
+                                  rpage=${vm.recent.number}, rsize=${vm.recent.size}, rsort=${vm.sortRecent})}">
+                    <label for="sort">Sắp xếp</label>
+                    <button class="btn-sort" type="button"
+                            th:attr="data-url=${nextUrl}"
+                            onclick="location.href=this.dataset.url">
+                        <i class="fa fa-sort"></i> Sort
+                    </button>
+                </div>
+            </form>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã Vé</th>
+                    <th>Ngày Đặt</th>
+                    <th>Tên Khách Hàng</th>
+                    <th>Số Điện Thoại</th>
+                    <th>Chuyến Xe</th>
+                    <th>Ngày Khởi Hành</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${vm.all.content.isEmpty()}">
+                    <td colspan="6">Dữ liệu trống...</td>
+                </tr>
+                <tr th:each="r : ${vm.all.content}">
+                    <td th:text="${r.bookingId}">1</td>
+                    <td th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}">01/10/2025</td>
+                    <td th:text="${r.customerName}">Tên</td>
+                    <td th:text="${r.customerPhone}">SĐT</td>
+                    <td th:text="${r.route}">Route</td>
+                    <td>
+                        <span th:text="${#temporals.format(r.departDate,'dd/MM/yyyy')}">05/10/2025</span>
+                        <span th:text="${r.departTime!=null ? '(' + #temporals.format(r.departTime,'HH:mm') + ')' : ''}">(07:30)</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="pagination" th:if="${vm.all.totalPages>1}">
+                <a th:if="${vm.all.number>0}"
+                   th:href="@{/admin(q=${vm.q}, apage=${vm.all.number-1}, asize=${vm.all.size}, asort=${vm.sortAll},
+                              rpage=${vm.recent.number}, rsize=${vm.recent.size}, rsort=${vm.sortRecent})}">Previous</a>
+
+                <span th:each="i : ${#numbers.sequence(0, vm.all.totalPages-1)}">
+          <a th:href="@{/admin(q=${vm.q}, apage=${i}, asize=${vm.all.size}, asort=${vm.sortAll},
+                                rpage=${vm.recent.number}, rsize=${vm.recent.size}, rsort=${vm.sortRecent})}"
+             th:classappend="${i==vm.all.number} ? 'active' : ''" th:text="${i+1}">1</a>
+        </span>
+
+                <a th:if="${vm.all.number+1<vm.all.totalPages}"
+                   th:href="@{/admin(q=${vm.q}, apage=${vm.all.number+1}, asize=${vm.all.size}, asort=${vm.sortAll},
+                              rpage=${vm.recent.number}, rsize=${vm.recent.size}, rsort=${vm.sortRecent})}">Next</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

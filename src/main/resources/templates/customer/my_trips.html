@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Chuyến xe của tôi</title>
+    <link rel="stylesheet" th:href="@{/css/ChuyenXe_CuaToi.css}"/>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+<body>
+<header>
+    <nav>
+        <a th:href="@{/}">Trang Chủ</a>
+        <a th:href="@{/#tuyen-pho-bien}">Tuyến Phổ Biến</a>
+        <a th:href="@{/contact}">Liên Hệ</a>
+    </nav>
+
+    <!-- account dropdown -->
+    <div class="user-dropdown" sec:authorize="isAuthenticated()">
+        <button class="user-btn">
+            <img src="/img/user.png" alt="Avatar">
+            <span sec:authentication="name">account</span>
+        </button>
+        <div class="dropdown-menu">
+            <a th:href="@{/custom-user}">Thông tin tài khoản</a>
+            <a th:href="@{/customer/my-trips}">Chuyến xe của tôi</a>
+            <a th:href="@{/customer/reviews}">Đánh giá của tôi</a>
+            <form th:action="@{/logout}" method="post" style="margin:0">
+                <button type="submit" class="linklike">Đăng xuất</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<div class="breadcrumb">
+    <a th:href="@{/}">Trang chủ</a> <span class="sep">&gt;</span>
+    <span>Chuyến xe của tôi</span>
+</div>
+
+<main class="main">
+    <aside class="sidebar">
+        <ul>
+            <li><a th:href="@{/custom-users}">Thông tin tài khoản</a></li>
+            <li class="active"><a th:href="@{/customer/my-trips}">Chuyến Xe Của Tôi</a></li>
+            <li><a th:href="@{/review}">Đánh Giá Của Tôi</a></li>
+        </ul>
+    </aside>
+
+    <section class="content">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="current">Hiện Tại</button>
+            <button class="tab" data-tab="past">Đã Đi</button>
+            <button class="tab" data-tab="canceled">Đã Hủy</button>
+        </div>
+
+        <!-- Hiện tại -->
+        <div class="tab-pane active" id="current">
+            <div th:if="${#lists.isEmpty(vm.current)}" class="empty">Không có chuyến nào.</div>
+            <div class="trip-card" th:each="x : ${vm.current}">
+                <img class="trip-img"
+                     th:src="${x.imagePath != null}
+              ? @{/{p}(p=${x.imagePath})}
+              : @{/img/donhangcuatoi.png}"
+                     alt="Xe">
+
+                <div class="trip-info">
+                    <div class="trip-header">
+                        <h3 th:text="${x.route}">Limousine 24 phòng đôi</h3>
+                        <span class="status" th:text="${x.status}">ĐÃ ĐẶT</span>
+                    </div>
+
+                    <div class="trip-detail">
+                        <p><span class="icon">🕔</span>
+                            <strong th:text="${#temporals.format(x.departTime, 'HH:mm')}">05:00</strong>
+                            • <span th:text="${x.pickupPoint}">Văn phòng Quận 5</span>
+                        </p>
+                        <p><span class="icon">📍</span>
+                            <strong th:text="${
+    x.departTime != null
+      ? #temporals.format(
+          (x.durationMinutes != null
+            ? x.departTime.plusMinutes(x.durationMinutes.longValue())
+            : x.departTime),
+          'HH:mm')
+      : '---'
+  }">11:30</strong>
+                            • <span th:text="${x.dropoffPoint}">Văn phòng Nha Trang</span>
+                        </p>
+                    </div>
+
+                    <div class="trip-footer">
+                        <p class="total">Tổng số tiền : <strong th:text="${#numbers.formatInteger(x.totalAmount,0)} + 'đ'">900,000đ</strong></p>
+                        <div class="actions">
+                            <a th:href="@{/trip/{id}(id=${x.tripId})}" class="detail-link">Thông tin chi tiết</a>
+                            <button class="btn-cancel"
+                                    th:attr="data-id=${x.bookingId}"
+                                    onclick="openCancel(this)">Hủy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Đã đi -->
+        <div class="tab-pane" id="past">
+            <div th:if="${#lists.isEmpty(vm.past)}" class="empty">Chưa có chuyến đã đi.</div>
+            <div class="trip-card" th:each="x : ${vm.past}">
+                <img class="trip-img"
+                     th:src="${x.imagePath != null}
+              ? @{/{p}(p=${x.imagePath})}
+              : @{/img/donhangcuatoi.png}"
+                     alt="Xe">
+                <div class="trip-info">
+                    <div class="trip-header">
+                        <h3 th:text="${x.route}">Route</h3>
+                        <span class="status done">ĐÃ ĐI</span>
+                    </div>
+                    <div class="trip-detail">
+                        <p><span class="icon">🕔</span>
+                            <strong th:text="${#temporals.format(x.departTime, 'HH:mm')}">05:00</strong>
+                            • <span th:text="${x.pickupPoint}"></span></p>
+                        <p><span class="icon">📍</span>
+                            <strong
+                                    th:text="${
+    x.departTime != null
+      ? #temporals.format(
+          (x.durationMinutes != null
+            ? x.departTime.plusMinutes(x.durationMinutes.longValue())
+            : x.departTime),
+          'HH:mm')
+      : '---'
+  }"
+                            >11:30</strong>
+                            • <span th:text="${x.dropoffPoint}"></span></p>
+                    </div>
+                    <div class="trip-footer">
+                        <p class="total">Tổng số tiền : <strong th:text="${#numbers.formatInteger(x.totalAmount,0)} + 'đ'">0đ</strong></p>
+                        <div class="actions">
+                            <a th:href="@{/trip/{id}(id=${x.tripId})}" class="detail-link">Xem</a>
+<!--                            <a th:href="@{/customer/reviews/new(bookingId=${x.bookingId})}" class="btn-review">Đánh giá</a>-->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Đã hủy -->
+        <div class="tab-pane" id="canceled">
+            <div th:if="${#lists.isEmpty(vm.canceled)}" class="empty">Không có vé đã hủy.</div>
+            <div class="trip-card" th:each="x : ${vm.canceled}">
+                <img class="trip-img"
+                     th:src="${x.imagePath != null}
+              ? @{/{p}(p=${x.imagePath})}
+              : @{/img/donhangcuatoi.png}"
+                     alt="Xe">
+                <div class="trip-info">
+                    <div class="trip-header">
+                        <h3 th:text="${x.route}">Route</h3>
+                        <span class="status canceled">ĐÃ HỦY</span>
+                    </div>
+                    <div class="trip-detail">
+                        <p><span class="icon">🕔</span>
+                            <strong th:text="${#temporals.format(x.departTime, 'HH:mm')}">05:00</strong>
+                            • <span th:text="${x.pickupPoint}"></span></p>
+                        <p><span class="icon">📍</span>
+                            <strong th:text="${
+    x.departTime != null
+      ? #temporals.format(
+          (x.durationMinutes != null
+            ? x.departTime.plusMinutes(x.durationMinutes.longValue())
+            : x.departTime),
+          'HH:mm')
+      : '---'
+  }">11:30</strong>
+                            • <span th:text="${x.dropoffPoint}"></span>
+                        </p>
+                    </div>
+                    <div class="trip-footer">
+                        <p class="total">Tổng số tiền : <strong th:text="${#numbers.formatInteger(x.totalAmount,0)} + 'đ'">0đ</strong></p>
+                        <div class="actions">
+                            <a th:href="@{/trip/{id}(id=${x.tripId})}" class="detail-link">Xem</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+<!-- Popup Hủy -->
+<div class="popup-overlay" id="popupCancel" style="display:none">
+    <div class="popup-content">
+        <h2>Bạn muốn hủy vé?</h2>
+        <hr>
+        <p>Mời chọn lý do</p>
+        <form id="cancelForm" method="post" th:action="@{/customer/my-trips/__REPLACE__/cancel}">
+            <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+            <input type="hidden" id="cancelBookingId">
+            <label><input type="radio" name="reason" value="PERSONAL_CHANGE"> Thay đổi kế hoạch cá nhân</label>
+            <label><input type="radio" name="reason" value="HEALTH"> Sự cố sức khỏe</label>
+            <label><input type="radio" name="reason" value="WRONG_CONTACT"> Sai Địa chỉ / số điện thoại</label>
+            <label><input type="radio" name="reason" value="DUPLICATE"> Trùng lịch trình</label>
+            <label><input type="radio" name="reason" value="OTHER" checked> Lý do khác</label>
+            <div class="popup-buttons" style="margin-top:12px">
+                <button type="submit" class="btn-cancel">Hủy Vé</button>
+                <button class="btn-close" type="button" onclick="closeCancel()">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Tabs
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                const pane = document.getElementById(btn.dataset.tab);
+                if (pane) pane.classList.add('active');
+            });
+        });
+    });
+
+    // Cancel popup
+    function openCancel(el) {
+        const id = el.getAttribute('data-id');
+        const form = document.getElementById('cancelForm');
+        form.action = '/customer/my-trips/' + id + '/cancel';
+        document.getElementById('popupCancel').style.display = 'flex';
+    }
+    function closeCancel() {
+        document.getElementById('popupCancel').style.display = 'none';
+    }
+    // đóng khi click ra ngoài
+    window.addEventListener('click', (e) => {
+        if (e.target.id === 'popupCancel') closeCancel();
+    });
+</script>
+</body>
+</html>

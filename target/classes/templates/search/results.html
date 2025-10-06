@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Kết Quả Tìm Kiếm</title>
+    <link rel="stylesheet" th:href="@{/css/HienThi_KetQua_TimKiem.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- header dùng chung -->
+<div th:replace="fragments/_header :: body"></div>
+
+<main>
+    <!-- Form filter nhỏ phía trên (giữ lại để người dùng refine kết quả) -->
+    <form th:action="@{/search}" method="get" class="search-form">
+        <div class="form-group">
+            <label>Tuyến đường</label>
+            <div class="input-box">
+                <input type="text" name="route" th:value="${route}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Ngày Khởi Hành</label>
+            <input type="date" name="departDate" th:value="${departDate}">
+        </div>
+
+        <div class="form-group">
+            <label>Giờ Khởi Hành</label>
+            <input type="time" name="departTime" th:value="${departTime}">
+        </div>
+
+        <div class="search-btn">
+            <button type="submit">TÌM KIẾM</button>
+        </div>
+    </form>
+
+    <div class="container">
+        <!-- sidebar sắp xếp có thể bắn lại param sort -->
+        <div class="sidebar">
+            <div class="filter-box">
+                <h3>Sắp Xếp</h3>
+                <ul class="sort-list">
+                    <li>
+                        <a th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, sort='departTime,ASC')}">Giờ
+                            đi sớm nhất</a></li>
+                    <li>
+                        <a th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, sort='departTime,DESC')}">Giờ
+                            đi muộn nhất</a></li>
+                    <li>
+                        <a th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, sort='price,ASC')}">Giá
+                            tăng dần</a></li>
+                    <li>
+                        <a th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, sort='price,DESC')}">Giá
+                            giảm dần</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Kết quả -->
+        <div class="right-side">
+            <div class="trip-card" th:each="t : ${page.content}">
+                <div class="trip-image">
+                    <!-- Có ảnh -->
+                    <img th:if="${t.imagePath != null}"
+                         th:src="@{/{p}(p=${t.imagePath})}"
+                         alt="Xe khách" style="width:160px;height:100px;object-fit:cover;">
+
+                    <!-- Không có ảnh -> dùng ảnh mặc định -->
+                    <img th:unless="${t.imagePath != null}"
+                         th:src="@{/img/lon.png}"
+                         alt="Xe khách" style="width:160px;height:100px;object-fit:cover;">
+
+
+                </div>
+
+                <div class="trip-info">
+                    <h3 th:text="${t.route}">Limousine 24 phòng đôi</h3>
+                    <div class="trip-time">
+                        <p><span class="time" th:text="${t.departTime}">05:00</span>
+                            · <span th:text="${t.pickupPoint}">Văn phòng Quận 5</span></p>
+                        <p class="duration" th:text="${(t.durationMinutes/60) + 'h' + (t.durationMinutes%60) + 'm'}">
+                            6h35m</p>
+                        <p><span class="arrival"
+                                 th:text="${t.arrivalTime != null ? #temporals.format(t.arrivalTime, 'HH:mm') : ''}">
+                             </span>
+                            <span th:text="${t.dropoffPoint}">Văn phòng Nha Trang</span></p>
+                    </div>
+                    <a th:href="@{/trip/{id}(id=${t.id})}" class="trip-detail">Thông tin chi tiết</a>
+                </div>
+
+                <div class="trip-price">
+                    <p class="new-price" th:text="${'Từ ' + #numbers.formatInteger(t.price, 0) + 'đ'}">Từ 299.000đ</p>
+                    <!-- chỗ ghế trống nếu có totalSeats/bookedSeats -->
+                    <!-- <p class="seat-left" th:text="${'Còn ' + (t.totalSeats - (t.bookedSeats?:0)) + ' chỗ trống'}"></p> -->
+                    <a th:href="@{/trip/{id}(id=${t.id})}">
+                        <button class="select-trip">Chọn Chuyến</button>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Phân trang -->
+            <div class="pagination" th:if="${page.totalPages > 1}">
+                <a th:classappend="${page.first} ? 'disabled'"
+                   th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, page=${page.number-1}, size=${page.size}, sort=${sort})}">
+                    Previous
+                </a>
+
+                <span th:each="i : ${#numbers.sequence(0, page.totalPages-1)}">
+          <a th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, page=${i}, size=${page.size}, sort=${sort})}"
+             th:text="${i+1}" th:classappend="${i==page.number} ? 'active'">1</a>
+        </span>
+
+                <a th:classappend="${page.last} ? 'disabled'"
+                   th:href="@{/search(route=${route}, departDate=${departDate}, departTime=${departTime}, page=${page.number+1}, size=${page.size}, sort=${sort})}">
+                    Next
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- footer dùng chung -->
+<div th:replace="fragments/_footer :: body"></div>
+</body>
+</html>

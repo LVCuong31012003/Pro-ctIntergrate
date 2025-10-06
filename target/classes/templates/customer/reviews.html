@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đánh Giá Của Tôi</title>
+    <link rel="stylesheet" th:href="@{/css/DanhGia.css}">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+<body>
+
+<div th:replace="fragments/_header :: body"></div>
+
+<div class="breadcrumb">
+    <a th:href="@{/}">Trang chủ</a> <span class="sep">&gt;</span>
+    <span>Đánh giá của tôi</span>
+</div>
+
+<main class="main">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <ul>
+            <li><a th:href="@{/customer/profile}">Thông tin tài khoản</a></li>
+            <li><a th:href="@{/customer/my-trips}">Chuyến Xe Của Tôi</a></li>
+            <li class="active"><a th:href="@{/review}">Đánh Giá Của Tôi</a></li>
+        </ul>
+    </aside>
+
+    <!-- Nội dung -->
+    <section class="content">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="chua-danh-gia">Chưa Đánh Giá</button>
+            <button class="tab" data-tab="da-danh-gia">Đã Đánh Giá</button>
+        </div>
+
+        <!-- Tab: Chưa đánh giá -->
+        <div class="tab-content active" id="chua-danh-gia">
+            <div th:if="${#lists.isEmpty(pending)}" class="empty">Không có chuyến nào cần đánh giá.</div>
+
+            <div class="trip-card" th:each="b : ${pending}">
+                <img th:src="${b.trip.imagePath != null ? '/' + b.trip.imagePath : '/img/lon.png'}" alt="Xe" class="trip-img">
+
+                <div class="trip-info">
+                    <div class="trip-header">
+                        <h3 th:text="${b.trip.route}">Limousine 24 phòng đôi</h3>
+                        <span class="status" th:text="${b.status}">ĐÃ ĐẶT</span>
+                    </div>
+
+                    <div class="trip-detail">
+                        <p>
+                            <span class="icon">🕔</span>
+                            <strong th:text="${#temporals.format(b.trip.departTime, 'HH:mm')}">05:00</strong>
+                            • <span th:text="${b.trip.pickupPoint}">Văn phòng Quận 5</span>
+                        </p>
+                        <p>
+                            <span class="icon">📍</span>
+                            <strong th:text="${#temporals.format(b.trip.departTime.plusMinutes(b.trip.durationMinutes),'HH:mm')}">11:30</strong>
+                            • <span th:text="${b.trip.dropoffPoint}">Văn phòng Nha Trang</span>
+                        </p>
+                    </div>
+
+                    <div class="trip-footer">
+                        <p class="total">Tổng số tiền :
+                            <strong th:text="${#numbers.formatInteger(b.totalAmount,0) + 'đ'}">900,000đ</strong>
+                        </p>
+                        <div class="actions">
+                            <a th:href="@{/trip/{id}(id=${b.trip.id})}" class="detail-link">Thông tin chi tiết</a>
+
+                            <button class="btn-cancel open-review"
+                                    th:attr="data-booking-id=${b.id},
+                               data-trip-route=${b.trip.route},
+                               data-depart-time=${#temporals.format(b.trip.departTime,'HH:mm')},
+                               data-pickup=${b.trip.pickupPoint},
+                               data-arrival-time=${#temporals.format(b.trip.departTime.plusMinutes(b.trip.durationMinutes),'HH:mm')},
+                               data-dropoff=${b.trip.dropoffPoint},
+                               data-img=${b.trip.imagePath != null ? '/' + b.trip.imagePath : '/img/lon.png'}">
+                                Đánh Giá
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Đã đánh giá -->
+        <div class="tab-content" id="da-danh-gia">
+            <div th:if="${#lists.isEmpty(reviews)}" class="empty">Bạn chưa có đánh giá nào.</div>
+
+            <div class="review-container" th:if="${!#lists.isEmpty(reviews)}">
+                <div class="review-item" th:each="r : ${reviews}">
+                    <div class="user-info">
+                        <div class="avatar" th:text="${#strings.substring(r.username,0,1).toUpperCase()}">U</div>
+                        <div>
+                            <p class="username" th:text="${r.username}">User</p>
+                            <p class="date" th:text="${#temporals.format(r.createdDate,'dd/MM/yyyy HH:mm')}">26/08/2025</p>
+                        </div>
+                    </div>
+                    <div class="stars"
+                         th:text="${'★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)}">★★★★★</div>
+                    <p class="comment" th:text="${r.comment}">Nội dung...</p>
+                    <p class="extra">
+                        Tuyến: <span th:text="${r.trip.route}">...</span>
+                    </p>
+                    <div th:if="${r.imagePath != null}">
+                        <a th:href="@{|/${r.imagePath}|}" target="_blank">Xem ảnh minh chứng</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+<!-- Popup Đánh giá -->
+<div class="popup-overlay" id="popupDanhGia" style="display:none">
+    <div class="popup-content">
+        <h2>ĐÁNH GIÁ CHUYẾN XE</h2>
+
+        <!-- Thông tin chuyến -->
+        <div class="trip-card">
+            <img id="rv_img" src="/img/lon.png" alt="Xe" class="trip-img">
+            <div class="trip-info">
+                <h3 id="rv_route">—</h3>
+                <p><strong id="rv_depart">—</strong> • <span id="rv_pickup">—</span></p>
+                <p><strong id="rv_arrival">—</strong> • <span id="rv_dropoff">—</span></p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form th:action="@{/review}" method="post" enctype="multipart/form-data" id="reviewForm">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="bookingId" id="rv_bookingId">
+
+            <!-- Rating -->
+            <div class="rating">
+                <p>Chất lượng chuyến đi</p>
+                <div id="starBox" class="star-box" aria-label="Đánh giá sao" role="radiogroup">
+                    <button type="button" class="star" data-v="1" aria-checked="false">☆</button>
+                    <button type="button" class="star" data-v="2" aria-checked="false">☆</button>
+                    <button type="button" class="star" data-v="3" aria-checked="false">☆</button>
+                    <button type="button" class="star" data-v="4" aria-checked="false">☆</button>
+                    <button type="button" class="star" data-v="5" aria-checked="true">☆</button>
+                </div>
+                <input type="hidden" name="rating" id="rv_rating" value="5">
+            </div>
+
+
+            <!-- Ảnh minh chứng -->
+            <div class="media-upload">
+                <label class="upload-btn" for="rv_image_input">📷 Thêm Hình ảnh</label>
+                <input id="rv_image_input" type="file" name="image" accept="image/*" style="display:none">
+                <div id="rv_image_preview" class="img-preview" style="margin-top:8px"></div>
+            </div>
+
+            <!-- Comment -->
+            <div class="review-box">
+                <textarea name="comment" placeholder="Hãy chia sẻ nhận xét cho chuyến đi này nhé !" maxlength="2000"></textarea>
+            </div>
+
+            <div class="popup-buttons">
+                <button type="submit" class="btn submit">Gửi</button>
+                <button type="button" class="btn close" id="closeDanhGia">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/_footer :: body"></div>
+<script>
+    // Tabs
+    const tabs = document.querySelectorAll(".tab");
+    const contents = document.querySelectorAll(".tab-content");
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            tabs.forEach(t => t.classList.remove("active"));
+            contents.forEach(c => c.classList.remove("active"));
+            tab.classList.add("active");
+            document.getElementById(tab.dataset.tab).classList.add("active");
+        });
+    });
+
+    // Open popup + bind data
+    const popup = document.getElementById("popupDanhGia");
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".open-review");
+        if (!btn) return;
+        document.getElementById("rv_bookingId").value = btn.dataset.bookingId;
+        document.getElementById("rv_route").textContent = btn.dataset.tripRoute;
+        document.getElementById("rv_depart").textContent = btn.dataset.departTime;
+        document.getElementById("rv_pickup").textContent = btn.dataset.pickup;
+        document.getElementById("rv_arrival").textContent = btn.dataset.arrivalTime;
+        document.getElementById("rv_dropoff").textContent = btn.dataset.dropoff;
+        document.getElementById("rv_img").src = btn.dataset.img || "/img/lon.png";
+        popup.style.display = "flex";
+    });
+    document.getElementById("closeDanhGia").onclick = () => popup.style.display = "none";
+    window.addEventListener("click", (e) => { if (e.target === popup) popup.style.display = "none"; });
+
+    // Rating stars
+    // const starBox = document.getElementById("starBox");
+    // const rvRating = document.getElementById("rv_rating");
+    // function paint(n){ [...starBox.children].forEach((el,i)=> el.textContent = (i < n ? '★':'☆')); }
+    // starBox.addEventListener("mouseover",(e)=>{ const v=e.target.dataset.v; if(v) paint(+v); });
+    // starBox.addEventListener("mouseout",()=> paint(+rvRating.value));
+    // starBox.addEventListener("click",(e)=>{ const v=e.target.dataset.v; if(v){ rvRating.value=v; paint(+v); }});
+    // paint(+rvRating.value);
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- RATING ---
+        const starBox = document.getElementById('starBox');
+        const ratingInput = document.getElementById('rv_rating');
+
+        function paint(n) {
+            const stars = starBox.querySelectorAll('.star');
+            stars.forEach((btn, idx) => {
+                const filled = (idx < n);
+                btn.textContent = filled ? '★' : '☆';
+                btn.classList.toggle('filled', filled);
+                btn.setAttribute('aria-checked', filled && idx === n - 1 ? 'true' : 'false');
+            });
+        }
+
+        // init
+        paint(parseInt(ratingInput.value || '5', 10));
+
+        starBox.addEventListener('click', (e) => {
+            const btn = e.target.closest('.star');
+            if (!btn) return;
+            const val = parseInt(btn.dataset.v, 10);
+            ratingInput.value = String(val);
+            paint(val);
+        });
+
+        // tùy chọn: hover desktop
+        starBox.addEventListener('mouseover', (e) => {
+            const btn = e.target.closest('.star');
+            if (!btn) return;
+            paint(parseInt(btn.dataset.v, 10));
+        });
+        starBox.addEventListener('mouseout', () => {
+            paint(parseInt(ratingInput.value || '5', 10));
+        });
+
+        // --- IMAGE PREVIEW ---
+        const fileInput = document.getElementById('rv_image_input');
+        const previewBox = document.getElementById('rv_image_preview');
+
+        fileInput.addEventListener('change', () => {
+            previewBox.innerHTML = '';
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = document.createElement('img');
+            img.src = url;
+            img.onload = () => URL.revokeObjectURL(url); // giải phóng
+            previewBox.appendChild(img);
+        });
+
+        // Nếu bạn đang dùng nút/label custom khác:
+        // document.querySelector('.upload-btn').addEventListener('click', () => fileInput.click());
+    });
+</script>
+</body>
+</html>

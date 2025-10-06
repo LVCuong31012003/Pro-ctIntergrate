@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Thanh Toán</title>
+    <link rel="stylesheet" th:href="@{/css/ThanhToan.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div th:replace="fragments/_header :: body"></div>
+
+<div class="container">
+    <div class="breadcrumb">
+        <a th:href="@{/trip/{id}(id=${b.trip.id})}">Quay lại</a> > <span>Thanh Toán</span>
+    </div>
+<!--    <form th:action="@{/checkout/doPay}" method="post">-->
+    <form th:action="@{|/booking/${b.id}/pay-vnpay|}" method="post">
+        <main class="main">
+
+            <!-- Cột trái: FORM LIÊN HỆ -->
+            <div class="left">
+                <div class="form-section">
+                    <h3>THÔNG TIN LIÊN HỆ</h3>
+
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="bookingId" th:value="${b.id}"/>
+
+                    <div class="form-group">
+                        <input type="text" class="input-control" name="contactName"
+                               placeholder="Tên Người Đi *" required>
+                    </div>
+
+                    <div class="form-row">
+                        <select class="input-control" name="phoneCountry">
+                            <option th:selected="${b.contactPhoneCountry == 'VN +84'}">VN +84</option>
+                            <option th:selected="${b.contactPhoneCountry == 'US +1'}">US +1</option>
+                        </select>
+                        <input type="text" class="input-control" name="phone" placeholder="Số Điện Thoại *"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="email" class="input-control" name="email"
+                               placeholder="Email để nhận thông tin đặt chỗ *"
+                               required>
+                    </div>
+
+                    <div class="tienich_card">
+                        <h3>TIỆN ÍCH</h3>
+                        <div class="tien-ich">
+                            <div class="tien-ich-left">
+                                <img th:src="@{/img/tienich_thanh toan.png}" alt="Bảo hiểm">
+                                <div class="tien-ich-text">
+                                    <p>Bảo hiểm chuyến đi <span>(+20.000đ/ghế)</span></p>
+                                    <small>Được bồi thường lên đến 400,000,000 đ/ghế.</small>
+                                </div>
+                            </div>
+                            <input type="checkbox" class="checkbox" name="insurance"
+                                   th:checked="${b.insuranceFee > 0}">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <!--                    <button type="submit" class="btn-primary">Lưu thông tin</button>-->
+            <!--                </form>-->
+
+
+            <!-- Cột phải -->
+            <div class="right">
+                <!-- Tổng tiền -->
+                <div class="tong-tien">
+                    <div class="tong-tien-left">
+                        <h3>TỔNG TIỀN</h3>
+                        <p>Giá Vé</p>
+                        <p>
+                            <span th:text="${#lists.size(b.seats)}"></span> ghế:
+                            <span th:each="s, iterStat : ${b.seats}">
+                         <span th:text="${s.seatNumber}"></span><span th:if="${!iterStat.last}">, </span>
+                        </span>
+                        </p>
+                    </div>
+                    <div class="tong-tien-right">
+                        <span class="gia" th:text="${#numbers.formatInteger(b.finalAmount, 0)} + ' đ'">0 đ</span>
+                        <!--                    <p th:text="${#numbers.formatInteger(b.baseAmount,0)} + 'đ' + (b.insuranceFee > 0 ? ' + ' + #numbers.formatInteger(b.insuranceFee,0) + 'đ bảo hiểm' : '')"></p>-->
+                        <p>
+                            <span th:text="${#numbers.formatInteger(b.baseAmount,0) + 'đ'}"></span>
+                            <span th:if="${b.insuranceFee > 0}">
+    + <span th:text="${#numbers.formatInteger(b.insuranceFee,0)}"></span>đ bảo hiểm
+  </span>
+                        </p>
+
+                    </div>
+                </div>
+
+                <!-- Thông tin chuyến -->
+                <div class="trip-card">
+                    <h3>THÔNG TIN CHUYẾN ĐI</h3>
+                    <div class="trip-header">
+                        <div class="trip-date">
+                            <img th:src="@{/img/chuyenxe.png}" alt="bus" class="icon">
+                            <!--                        <span th:text="${b.trip?.departDate != null ? #temporals.format(b.trip.departDate, 'EEEE, dd/MM/yyyy', 'vi') : '-&#45;&#45;'}"></span>-->
+                            <span th:if="${b.trip != null and b.trip.departDate != null}"
+                                  th:text="${#temporals.format(
+                                      b.trip.departDate,
+                                      'EEEE, dd/MM/yyyy',
+                                      T(java.util.Locale).forLanguageTag('vi-VN')
+                                   )}">
+                        </span>
+                            <span th:unless="${b.trip != null and b.trip.departDate != null}">---</span>
+
+
+                        </div>
+                        <a href="#" id="openPopup">Chi tiết</a>
+
+                        <div id="popup" class="popup-overlay">
+                            <div class="popup-content">
+                                <h3>CHI TIẾT THÔNG TIN CHUYẾN ĐI</h3>
+                                <p><b>Tuyến:</b> <span th:text="${b.trip.route}"></span></p>
+                                <p><b>Chuyến:</b>
+                                    <span th:text="${b.trip.departTime}"></span> •
+                                    <span th:text="${#temporals.format(b.trip.departDate,
+                                   'E, dd/MM/yyyy',
+                                   T(java.util.Locale).forLanguageTag('vi-VN'))}">
+                                </span>
+
+                                </p>
+                                <p><b>Nhà Xe:</b> <span th:text="${b.trip.bus.plateNumber}"></span></p>
+                                <p><b>Số Lượng:</b> <span th:text="${#lists.size(b.seats)}"></span> vé</p>
+                                <p><b>Mã ghế:</b>
+                                    <span th:if="${b.seats != null}">
+                                      <span th:each="s, stat : ${b.seats}">
+                                        <span th:text="${s.seatNumber}"></span><span th:if="${!stat.last}">, </span>
+                                      </span>
+                                </span>
+                                    <span th:unless="${b.seats != null}">---</span>
+
+                                </p>
+                                <p><b>Tạm Tính:</b> <span
+                                        th:text="${#numbers.formatInteger(b.baseAmount,0)} + 'đ'"></span>
+                                </p>
+                                <p><b>Bảo hiểm:</b> <span
+                                        th:text="${#numbers.formatInteger(b.insuranceFee,0)} + 'đ'"></span></p>
+
+                                <h4>Điểm Đón</h4>
+                                <p th:text="${b.pickupStop != null ? b.pickupStop.name : '—'}"></p>
+                                <small th:if="${b.pickupStop != null}"
+                                       th:text="'Dự kiến: ' + ${b.trip.departTime}">...</small>
+
+                                <h4>Điểm Trả</h4>
+                                <p th:text="${b.dropoffStop != null ? b.dropoffStop.name : '—'}"></p>
+                                <small th:if="${b.dropoffStop != null}"
+                                       th:text="'Dự kiến: ' + ${b.dropoffStop.time}">...</small>
+                                <button id="closePopup" class="close-btn">Đóng</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-info">
+                        <img th:src="${b.trip.imagePath != null ? '/' + b.trip.imagePath : '/img/lon.png'}" alt="xe"
+                             class="trip-img">
+                        <div class="trip-details">
+                            <h4 th:text="${b.trip.bus.plateNumber}">Đà Lạt</h4>
+                            <p th:text="${b.trip.route}">Limousine 24 phòng đôi</p>
+                            <p>
+                                <img th:src="@{/img/user1.png}" class="icon">
+                                <span th:text="${b.seats != null ? #lists.size(b.seats) : 0}"></span>
+                                &nbsp;&nbsp; Ghế:
+
+                                <span th:if="${b.seats != null and !#lists.isEmpty(b.seats)}">
+    <span th:each="s, stat : ${b.seats}">
+      <span th:text="${s.seatNumber}"></span>
+      <span th:if="${!stat.last}">, </span>
+    </span>
+  </span>
+                                <span th:unless="${b.seats != null and !#lists.isEmpty(b.seats)}">---</span>
+                            </p>
+
+
+                        </div>
+                    </div>
+
+                    <!-- Điểm khởi hành -->
+                    <div class="trip-time" th:if="${b.pickupStop != null}">
+                        <div class="time-item">
+                            <strong th:text="${b.trip.departTime}">23:30</strong> <br>
+                            <span th:text="${#temporals.format(b.trip.departDate, 'dd/MM')}">(28/08)</span>
+                        </div>
+                        <div class="time-icon"><img th:src="@{/img/dinhvi1.png}" class="icon"></div>
+                        <div class="time-info">
+                            <b th:text="${b.pickupStop.name}">Trạm Hàng Xanh</b>
+                            <p th:text="${b.pickupStop.address}">Địa chỉ</p>
+                        </div>
+                    </div>
+
+                    <!-- Điểm đến -->
+                    <div class="trip-time" th:if="${b.dropoffStop != null}">
+                        <div class="time-item">
+                            <strong th:text="${#temporals.format(b.trip.departTime.plusMinutes(b.trip.durationMinutes), 'HH:mm')}">05:00</strong><br>
+                            <span th:text="${#temporals.format(b.trip.departDate, 'dd/MM')}">(29/08)</span>
+                        </div>
+                        <div class="time-icon"><img th:src="@{/img/dinhvi.png}" class="icon"></div>
+                        <div class="time-info">
+                            <b th:text="${b.dropoffStop.name}">Chợ Mỹ Thanh</b>
+                            <p th:text="${b.dropoffStop.address}">Địa chỉ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phương thức thanh toán + nút Đặt vé -->
+                <div class="card">
+                    <h3>PHƯƠNG THỨC THANH TOÁN</h3>
+
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <!--                    <input type="hidden" name="bookingId" th:value="${b.id}"/>-->
+
+                    <div class="payment-list">
+                        <label class="payment-item">
+                            <input type="radio" name="method" value="momo" checked>
+                            <div class="payment-info">
+                                <img th:src="@{/img/vnpay.jpg}" alt="MoMo"><span>VNPay</span>
+                            </div>
+                            <span class="checkmark"></span>
+                        </label>
+
+<!--                        <label class="payment-item">-->
+<!--                            <input type="radio" name="method" value="zalopay">-->
+<!--                            <div class="payment-info">-->
+<!--                                <img th:src="@{/img/zalopay.png}" alt="ZaloPay"><span>ZaloPay</span>-->
+<!--                            </div>-->
+<!--                            <span class="checkmark"></span>-->
+<!--                        </label>-->
+                    </div>
+
+                    <button class="btn-submit" type="submit">Đặt Vé</button>
+<!--                    <a th:href="@{|/bookings/${b.id}/pay-vnpay|}" class="btn">Thanh toán VNPAY</a>-->
+                </div>
+            </div>
+
+
+        </main>
+    </form>
+</div>
+
+<footer th:replace="fragments/_footer :: footer"></footer>
+<script th:if="${success}">
+    Swal.fire({
+        icon: 'success',
+        title: 'Thành công',
+        text: '[[${success}]]',
+        timer: 2000,
+        showConfirmButton: false
+    })
+</script>
+
+<script th:if="${error}">
+    Swal.fire({
+        icon: 'error',
+        title: 'Thất bại',
+        text: '[[${error}]]',
+    })
+</script>
+<script>
+    // mở/đóng popup chi tiết
+    const popup = document.getElementById("popup");
+    const openBtn = document.getElementById("openPopup");
+    const closeBtn = document.getElementById("closePopup");
+    if (openBtn && closeBtn) {
+        openBtn.addEventListener("click", e => {
+            e.preventDefault();
+            popup.style.display = "flex";
+        });
+        closeBtn.addEventListener("click", () => popup.style.display = "none");
+        window.addEventListener("click", e => {
+            if (e.target === popup) popup.style.display = "none";
+        });
+    }
+</script>
+<script>
+    const form = document.querySelector('form');
+    const btn = document.querySelector('.btn-submit');
+    const inputs = [...form.querySelectorAll('input[name="contactName"], input[name="contactPhone"], input[name="contactEmail"]')];
+
+    function check() {
+        const ok = inputs.every(i => i.value && i.value.trim().length > 0);
+        btn.disabled = !ok;
+    }
+
+    inputs.forEach(i => i.addEventListener('input', check));
+    check();
+</script>
+
+</body>
+</html>

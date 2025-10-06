@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>QUẢN LÝ XE</title>
+    <link rel="stylesheet" th:href="@{/css/QUANLYXE.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+<div class="container">
+    <div th:replace="fragments/_admin_menu :: sidebar('BUSES')"></div>
+    <!-- Main -->
+    <div class="main">
+        <div class="table-container">
+
+            <!--            <div th:if="${error}" class="alert error" th:text="${error}"></div>-->
+            <!--            <div th:if="${success}" class="alert success" th:text="${success}"></div>-->
+
+            <!-- Nút thêm -->
+            <div class="top-actions">
+                <button class="btn-add" id="openPopup"><i class="fa fa-plus"></i> Thêm</button>
+            </div>
+
+            <h3>DANH SÁCH XE</h3>
+
+            <div class="table-actions2">
+                <!-- Search -->
+                <form th:action="@{/admin/buses}" method="get" class="search-box">
+                    <label for="search">Tìm Kiếm</label>
+                    <div class="search-wrapper">
+                        <input type="text" id="search" name="q" placeholder="Nhập từ khóa..." th:value="${q}">
+                        <button class="search-btn" type="submit"><i class="fa fa-search"></i></button>
+                    </div>
+                </form>
+
+                <!-- Sort đơn giản: toggle theo createdAt -->
+                <div class="sort-box"
+                     th:with="
+       nextSort=${#strings.endsWith(sort, ',DESC') ? 'totalSeats,ASC' : 'totalSeats,DESC'},
+       nextUrl =@{/admin/buses(q=${q}, page=${0}, size=${page.size}, sort=${nextSort})}
+">
+                    <label>Sắp xếp</label>
+                    <button type="button" class="btn-sort"
+                            th:attr="data-url=${nextUrl}"
+                            onclick="location.href=this.dataset.url">
+                        <i class="fa fa-sort"></i> Số Ghế
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng -->
+            <table>
+                <thead>
+                <tr>
+                    <th>ID Xe</th>
+                    <th>Loại Xe</th>
+                    <th>Biển Số Xe</th>
+                    <th>Số Ghế</th>
+                    <th>Trạng Thái</th>
+                    <th>Note</th>
+                    <th>Dịch Vụ</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${page.content}">
+                    <td th:text="${b.id}">1</td>
+                    <td th:text="${b.busType}">LIMOSINE_24</td>
+                    <td th:text="${b.plateNumber}">51A-12345</td>
+                    <td th:text="${b.totalSeats}">40</td>
+                    <td th:text="${b.status}">ACTIVE</td>
+                    <td th:text="${b.note}">...</td>
+                    <td>
+                        <span th:each="s,iter : ${b.services}"
+                              th:text="${s} + ${iter.last ? '' : ', '}">WIFI</span>
+                    </td>
+                    <td>
+                        <!-- NÚT SỬA: nhúng dữ liệu vào data-* -->
+                        <a href="javascript:void(0)" class="action-btn edit" title="Sửa"
+                           th:attr="data-id=${b.id}">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </a>
+                        <!-- NÚT XOÁ -->
+                        <a href="javascript:void(0)" class="action-btn delete" title="Xóa"
+                           th:attr="data-id=${b.id}, data-plate=${b.plateNumber}, data-type=${b.busType}">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${page.content.isEmpty()}">
+                    <td colspan="8" style="text-align:center; padding:16px; color:#888">Không có dữ liệu</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Phân trang -->
+            <div class="pagination" th:if="${page.totalPages > 1}">
+                <button type="button"
+                        th:classappend="${page.first} ? 'disabled'"
+                        th:onclick="|window.location='@{/admin/buses(q=${q}, type=${type}, status=${status}, page=${page.number-1}, size=${page.size}, sort=${sort})}'|">
+                    Previous
+                </button>
+
+                <span th:each="i : ${#numbers.sequence(0, page.totalPages-1)}">
+    <button type="button"
+            th:onclick="|window.location='@{/admin/buses(q=${q}, type=${type}, status=${status}, page=${i}, size=${page.size}, sort=${sort})}'|"
+            th:text="${i+1}"
+            th:classappend="${i==page.number} ? ' active'">
+        1
+    </button>
+</span>
+
+                <button type="button"
+                        th:classappend="${page.last} ? 'disabled'"
+                        th:onclick="|window.location='@{/admin/buses(q=${q}, type=${type}, status=${status}, page=${page.number+1}, size=${page.size}, sort=${sort})}'|">
+                    Next
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+<!-- Popup thêm xe -->
+<div class="overlay" id="popupOverlay" style="display:none">
+    <div class="popup">
+        <h2>THÊM XE</h2>
+
+        <form th:action="@{/admin/buses}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <div class="form-group">
+                <label>Loại Xe</label>
+                <select name="busType" id="create_busType" required>
+                    <!--                    <option value="" disabled selected>&#45;&#45; chọn &#45;&#45;</option>-->
+                    <option th:each="t : ${busTypes}" th:value="${t}" th:text="${t}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Biển Số Xe</label>
+                <input name="plateNumber" id="create_plate" type="text" required>
+            </div>
+
+            <div class="form-group">
+                <label>Số Ghế</label>
+                <input name="totalSeats" id="create_totalSeats" type="number" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label>Trạng Thái</label>
+                <select name="status" id="create_status" required>
+                    <!--                    <option value="" disabled selected>&#45;&#45; chọn &#45;&#45;</option>-->
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Dịch Vụ</label>
+                <div class="services">
+                    <label th:each="svc : ${allServices}">
+                        <input type="checkbox" class="svc"
+                               th:value="${svc.code}" name="serviceCodes">
+                        <span th:text="${svc.name}">Wifi</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Note</label>
+                <textarea name="note" id="create_note" rows="3"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-red">Thêm</button>
+                <button type="button" class="btn btn-blue" onclick="closePopup('popupOverlay')">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- Popup Sửa Xe -->
+<div class="overlay" id="popupEdit" style="display:none">
+    <div class="popup">
+        <h2>THÔNG TIN XE</h2>
+
+        <form id="editForm" method="post" action="#">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <div class="form-group">
+                <label>Loại Xe</label>
+                <select name="busType" id="edit_busType" required>
+                    <option th:each="t : ${busTypes}" th:value="${t}" th:text="${t}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Biển Số Xe</label>
+                <input name="plateNumber" id="edit_plate" type="text" required>
+            </div>
+
+            <div class="form-group">
+                <label>Số Ghế</label>
+                <input name="totalSeats" id="edit_totalSeats" type="number" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label>Trạng Thái</label>
+                <select name="status" id="edit_status" required>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Dịch Vụ</label>
+                <div class="services" id="edit_services">
+                    <label th:each="svc : ${allServices}">
+                        <input type="checkbox" class="svc"
+                               th:value="${svc.code}" name="serviceCodes">
+                        <span th:text="${svc.name}">Wifi</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Note</label>
+                <textarea name="note" id="edit_note" rows="3"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-red">Lưu thay đổi</button>
+                <button type="button" class="btn btn-blue" onclick="closePopup('popupEdit')">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!--xóa-->
+<div class="overlay" id="popupDelete" style="display:none">
+    <div class="popup">
+        <h2>BẠN MUỐN XÓA THÔNG TIN XE NÀY?</h2>
+
+        <form id="deleteForm" method="post" action="#">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <div class="form-group">
+                <label>Loại Xe</label>
+                <input type="text" id="del_type" disabled>
+            </div>
+            <div class="form-group">
+                <label>Biển Số Xe</label>
+                <input type="text" id="del_plate" disabled>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-red">Xóa</button>
+                <button type="button" class="btn btn-blue" onclick="closePopup('popupDelete')">Đóng</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script th:if="${success}">
+    Swal.fire({
+        icon: 'success',
+        title: 'Thành công',
+        text: '[[${success}]]',
+        timer: 2000,
+        showConfirmButton: false
+    })
+</script>
+
+<script th:if="${error}">
+    Swal.fire({
+        icon: 'error',
+        title: 'Thất bại',
+        text: '[[${error}]]',
+    })
+</script>
+
+<script>
+    function openPopup(id) {
+        document.getElementById(id).style.display = "flex";
+    }
+
+    function closePopup(id) {
+        document.getElementById(id).style.display = "none";
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Null-safe: chỉ bind nếu tồn tại phần tử
+        const btnOpen = document.getElementById("openPopup");
+        if (btnOpen) btnOpen.addEventListener("click", () => openPopup("popupOverlay"));
+
+        const btnClose = document.getElementById("closePopup");
+        if (btnClose) btnClose.addEventListener("click", () => closePopup("popupOverlay"));
+
+        // ===== Delegation: SỬA =====
+        document.addEventListener("click", async (e) => {
+            const btn = e.target.closest(".action-btn.edit");
+            if (!btn) return;
+
+            e.preventDefault();
+            const id = btn.dataset.id;
+            console.log("edit click:", id);
+
+            try {
+                // KHỚP với endpoint JSON bạn vừa thêm (không phải /admin/buses/{id} view)
+                const res = await fetch(`/admin/buses/${id}`, {headers: {"Accept": "application/json"}});
+                console.log(res, 'ssa')
+                if (!res.ok) throw new Error(await res.text());
+                const b = await res.json();
+                console.log("bus:", b);
+
+                // set action form cập nhật
+                const form = document.querySelector('#popupEdit form'); // id="editForm" càng tốt
+                form.action = `/admin/buses/${id}`;
+
+                // đổ dữ liệu
+                document.getElementById('edit_busType').value = b.busType;
+                document.getElementById('edit_plate').value = b.plateNumber;
+                document.getElementById('edit_totalSeats').value = b.totalSeats;
+                document.getElementById('edit_status').value = b.status;
+                document.getElementById('edit_note').value = b.note || '';
+
+                // tick dịch vụ
+                const codes = b.services || [];
+                document.querySelectorAll('#popupEdit .services .svc').forEach(chk => {
+                    chk.checked = codes.includes(chk.value);
+                });
+
+                openPopup('popupEdit');
+            } catch (err) {
+                console.error(err);
+                alert('Không tải được dữ liệu xe: ' + err.message);
+            }
+        });
+
+        // ===== Delegation: XOÁ (mềm) =====
+        document.addEventListener("click", (e) => {
+            const btn = e.target.closest(".action-btn.delete");
+            if (!btn) return;
+
+            e.preventDefault();
+            const id = btn.dataset.id;
+            // Nếu bạn muốn fetch lại để hiển thị, có thể gọi /admin/api/buses/${id} tương tự ở trên
+            document.querySelector('#deleteForm').action = `/admin/buses/${id}/delete`;
+            document.getElementById('del_plate').value = btn.dataset.plate || '';
+            document.getElementById('del_type').value = btn.dataset.type || '';
+            openPopup('popupDelete');
+        });
+    });
+</script>
+
+
+</body>
+</html>
